@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NexStep v4 — AI Learning Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#070910;--surface:#0f1218;--surface2:#161b26;--surface3:#1e2535;
+  --border:#222840;--border2:#2d3550;
+  --accent:#00f5a0;--accent2:#7b5ea7;--accent3:#f05d5d;--accent4:#f5a623;
+  --blue:#4facfe;--pink:#f857a6;
+  --text:#eef0f8;--muted:#5a6480;--muted2:#8892b0;
+  --radius:16px;--radius-sm:10px;
+  --grad1:linear-gradient(135deg,#00f5a0,#00d9f5);
+  --grad2:linear-gradient(135deg,#7b5ea7,#4facfe);
+  --grad3:linear-gradient(135deg,#f857a6,#f05d5d);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Instrument Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4,h5{font-family:'Cabinet Grotesk',sans-serif}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+
+/* ── PAGES ── */
+.page{display:none;min-height:100vh;padding:20px 16px 100px;max-width:560px;margin:0 auto}
+.page.active{display:block;animation:fadeUp .35s cubic-bezier(.22,.68,0,1.2)}
+.page.auth-wrap{max-width:100%;padding:24px;display:none}
+.page.auth-wrap.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+
+/* ── NAV ── */
+nav{position:fixed;bottom:0;left:0;right:0;background:rgba(7,9,16,.95);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:none;justify-content:space-around;padding:8px 0 16px;z-index:100}
+nav.show{display:flex}
+.nav-btn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:var(--muted);font-family:'Instrument Sans',sans-serif;font-size:9px;font-weight:600;letter-spacing:.5px;text-transform:uppercase;cursor:pointer;transition:color .2s;padding:4px 8px}
+.nav-btn svg{width:20px;height:20px;stroke-width:1.8}
+.nav-btn.active{color:var(--accent)}
+.nav-btn.active svg{filter:drop-shadow(0 0 6px var(--accent))}
+
+/* ── CARDS ── */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+.card-glass{background:rgba(15,18,24,.8);backdrop-filter:blur(12px);border:1px solid var(--border2);border-radius:var(--radius);padding:20px;margin-bottom:14px}
+
+/* ── INPUTS ── */
+input,textarea,select{width:100%;padding:13px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Instrument Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;margin-top:6px}
+input:focus,textarea:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,245,160,.08)}
+label{font-size:12px;color:var(--muted2);display:block;margin-top:14px;font-weight:600;letter-spacing:.3px}
+.error-msg{color:var(--accent3);font-size:12px;margin-top:6px;display:none}
+
+/* ── BUTTONS ── */
+.btn{display:block;width:100%;padding:15px;border:none;border-radius:var(--radius-sm);cursor:pointer;font-family:'Cabinet Grotesk',sans-serif;font-size:15px;font-weight:800;transition:all .2s;letter-spacing:.3px}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--grad1);color:#000;box-shadow:0 4px 20px rgba(0,245,160,.25)}
+.btn-primary:hover{box-shadow:0 6px 28px rgba(0,245,160,.4);transform:translateY(-1px)}
+.btn-secondary{background:var(--surface2);color:var(--text);border:1px solid var(--border2)}
+.btn-purple{background:var(--grad2);color:#fff;box-shadow:0 4px 20px rgba(123,94,167,.3)}
+.btn-pink{background:var(--grad3);color:#fff;box-shadow:0 4px 20px rgba(248,87,166,.3)}
+.btn-sm{padding:8px 16px;font-size:13px;width:auto;display:inline-block;border-radius:8px}
+
+/* ── AUTH ── */
+.auth-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;position:relative;overflow:hidden}
+.auth-bg{position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% -10%,rgba(0,245,160,.12),transparent),radial-gradient(ellipse 60% 40% at 80% 80%,rgba(123,94,167,.1),transparent);pointer-events:none}
+.auth-logo{font-family:'Cabinet Grotesk',sans-serif;font-size:42px;font-weight:900;line-height:1;margin-bottom:6px}
+.logo-nex{color:var(--accent)}.logo-step{color:var(--text)}
+.auth-sub{color:var(--muted2);font-size:14px;margin-bottom:32px;text-align:center}
+.auth-box{width:100%;max-width:400px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:28px}
+.auth-tabs{display:flex;gap:4px;background:var(--surface2);border-radius:10px;padding:4px;margin-bottom:24px}
+.auth-tab{flex:1;padding:8px;border:none;background:none;color:var(--muted2);font-family:'Cabinet Grotesk',sans-serif;font-weight:700;font-size:14px;border-radius:8px;cursor:pointer;transition:all .2s}
+.auth-tab.active{background:var(--surface3);color:var(--text)}
+.auth-switch{text-align:center;margin-top:16px;font-size:13px;color:var(--muted2)}
+.auth-switch span{color:var(--accent);cursor:pointer;font-weight:600}
+
+/* ── API KEY BANNER ── */
+.api-banner{background:rgba(0,245,160,.06);border:1px solid rgba(0,245,160,.2);border-radius:var(--radius-sm);padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--muted2);line-height:1.6}
+.api-banner strong{color:var(--accent)}
+.api-input-wrap{display:flex;gap:8px;margin-top:8px}
+.api-input-wrap input{margin-top:0;font-size:12px;flex:1}
+.api-save-btn{padding:0 14px;background:var(--accent);color:#000;border:none;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;white-space:nowrap;flex-shrink:0}
+
+/* ── HOME ── */
+.greeting{font-size:26px;font-weight:900;margin-bottom:2px;line-height:1.2}
+.greeting span{color:var(--accent)}
+.page-label{font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:600}
+.skill-grid{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.skill-chip{padding:7px 13px;border-radius:999px;border:1.5px solid var(--border2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;user-select:none;color:var(--muted2)}
+.skill-chip.selected{border-color:var(--accent);color:var(--accent);background:rgba(0,245,160,.08);box-shadow:0 0 12px rgba(0,245,160,.15)}
+.goal-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.goal-card{padding:14px;border-radius:12px;border:1.5px solid var(--border);cursor:pointer;transition:all .2s;text-align:center}
+.goal-card .goal-icon{font-size:22px;margin-bottom:5px}
+.goal-card .goal-name{font-size:11px;font-weight:700;color:var(--muted2)}
+.goal-card.selected{border-color:var(--accent2);background:rgba(123,94,167,.1);color:var(--accent2)}
+.goal-card.selected .goal-name{color:var(--accent2)}
+select{margin-top:8px}
+
+/* ── PLAN ── */
+.plan-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.day-badge{font-family:'Cabinet Grotesk',sans-serif;font-size:32px;font-weight:900;color:var(--accent);line-height:1}
+.plan-date{font-size:11px;color:var(--muted);margin-top:2px}
+.diff-pill{padding:4px 12px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.diff-easy{background:rgba(0,245,160,.12);color:var(--accent);border:1px solid rgba(0,245,160,.3)}
+.diff-medium{background:rgba(245,166,35,.12);color:var(--accent4);border:1px solid rgba(245,166,35,.3)}
+.diff-hard{background:rgba(240,93,93,.12);color:var(--accent3);border:1px solid rgba(240,93,93,.3)}
+.prog-wrap{background:var(--surface2);border-radius:999px;height:6px;overflow:hidden;margin-top:6px}
+.prog-bar{height:100%;background:var(--grad1);border-radius:999px;transition:width .8s cubic-bezier(.22,.68,0,1)}
+.focus-banner{background:linear-gradient(135deg,rgba(0,245,160,.05),rgba(79,172,254,.05));border:1px solid rgba(0,245,160,.15);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:12px;color:var(--muted2);line-height:1.7}
+.focus-banner strong{color:var(--accent)}
+.carryover{background:rgba(240,93,93,.06);border:1.5px solid rgba(240,93,93,.25);border-radius:var(--radius);padding:12px 16px;margin-bottom:14px;font-size:12px;line-height:1.7}
+.carryover strong{color:var(--accent3)}
+.time-block{display:flex;gap:12px;align-items:flex-start;padding:14px 0;border-bottom:1px solid var(--border)}
+.time-block:last-child{border-bottom:none}
+.time-label{font-size:10px;color:var(--accent);font-weight:700;min-width:80px;padding-top:3px;flex-shrink:0;letter-spacing:.3px}
+.time-content{flex:1}
+.time-content h4{font-size:14px;font-weight:700;margin-bottom:4px}
+.time-content p{font-size:12px;color:var(--muted2);line-height:1.6}
+.res-links{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.res-link{font-size:11px;padding:3px 10px;border-radius:999px;background:var(--surface2);color:var(--blue);text-decoration:none;border:1px solid var(--border2);transition:border-color .2s}
+.res-link:hover{border-color:var(--blue)}
+.practice-section{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+.practice-label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:8px;font-weight:600}
+.prob-list{display:flex;flex-direction:column;gap:6px}
+.prob-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;background:var(--surface2);border:1px solid var(--border);text-decoration:none;transition:border-color .2s}
+.prob-item:hover{border-color:var(--accent2)}
+.prob-badge{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.badge-lc{background:#ffa116;color:#000}.badge-hr{background:#2ec866;color:#000}
+.badge-cc{background:#1a1aff;color:#fff}.badge-gfg{background:#2f8d46;color:#fff}
+.prob-name{font-size:12px;color:var(--text);flex:1}
+.prob-diff{font-size:10px;flex-shrink:0}
+.diff-rating{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.diff-btn{padding:9px 16px;border-radius:999px;border:1.5px solid var(--border2);background:none;font-size:13px;cursor:pointer;transition:all .2s;font-family:'Instrument Sans',sans-serif;color:var(--muted2);font-weight:600}
+.diff-btn.sel-easy{border-color:var(--accent);color:var(--accent);background:rgba(0,245,160,.1)}
+.diff-btn.sel-ok{border-color:var(--accent4);color:var(--accent4);background:rgba(245,166,35,.1)}
+.diff-btn.sel-hard{border-color:var(--accent3);color:var(--accent3);background:rgba(240,93,93,.1)}
+.plan-complete{text-align:center;padding:32px 0 16px}
+.plan-complete h2{font-size:26px;font-weight:900;margin:12px 0 8px}
+.big-emoji{font-size:56px;line-height:1}
+
+/* ── AI CHAT MENTOR ── */
+.chat-wrap{display:flex;flex-direction:column;height:calc(100vh - 180px);min-height:400px}
+.chat-messages{flex:1;overflow-y:auto;padding:8px 0;display:flex;flex-direction:column;gap:12px}
+.chat-msg{max-width:85%;padding:12px 16px;border-radius:16px;font-size:13px;line-height:1.6}
+.chat-msg.user{align-self:flex-end;background:var(--grad2);color:#fff;border-radius:16px 16px 4px 16px}
+.chat-msg.ai{align-self:flex-start;background:var(--surface2);border:1px solid var(--border2);color:var(--text);border-radius:16px 16px 16px 4px}
+.chat-msg.ai strong{color:var(--accent)}
+.chat-msg.typing{color:var(--muted2);font-style:italic}
+.chat-input-wrap{display:flex;gap:8px;padding-top:12px;border-top:1px solid var(--border)}
+.chat-input{flex:1;padding:12px 16px;background:var(--surface2);border:1px solid var(--border2);border-radius:12px;color:var(--text);font-family:'Instrument Sans',sans-serif;font-size:13px;outline:none;resize:none;height:46px;margin-top:0}
+.chat-input:focus{border-color:var(--accent)}
+.chat-send{padding:0 16px;background:var(--accent);color:#000;border:none;border-radius:12px;font-weight:800;font-size:18px;cursor:pointer;transition:all .2s;flex-shrink:0}
+.chat-send:hover{box-shadow:0 0 16px rgba(0,245,160,.4)}
+.chat-context-pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.2);font-size:11px;color:var(--accent);margin-bottom:12px;font-weight:600}
+
+/* ── MOCK INTERVIEW ── */
+.interview-wrap{display:flex;flex-direction:column;gap:14px}
+.interview-card{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:20px}
+.interview-q{font-size:15px;font-weight:700;line-height:1.5;margin-bottom:14px;color:var(--text)}
+.interview-q-num{font-size:11px;color:var(--accent2);font-weight:700;margin-bottom:6px;letter-spacing:.5px}
+.answer-area{width:100%;min-height:120px;padding:14px;background:var(--surface3);border:1px solid var(--border2);border-radius:10px;color:var(--text);font-family:'Instrument Sans',sans-serif;font-size:13px;resize:vertical;outline:none;margin-top:0}
+.answer-area:focus{border-color:var(--accent2)}
+.score-bar-wrap{background:var(--surface3);border-radius:999px;height:10px;overflow:hidden;margin:8px 0}
+.score-bar{height:100%;border-radius:999px;transition:width 1s cubic-bezier(.22,.68,0,1)}
+.score-good{background:var(--grad1)}.score-mid{background:linear-gradient(90deg,var(--accent4),#f857a6)}.score-low{background:var(--grad3)}
+.feedback-box{background:var(--surface3);border:1px solid var(--border2);border-radius:10px;padding:14px;font-size:13px;line-height:1.7;color:var(--muted2);margin-top:10px}
+.feedback-box strong{color:var(--text)}
+.interview-type-btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.itype-btn{padding:7px 14px;border-radius:999px;border:1.5px solid var(--border2);background:none;color:var(--muted2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.itype-btn.active{border-color:var(--accent2);color:var(--accent2);background:rgba(123,94,167,.1)}
+
+/* ── ANALYTICS ── */
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;text-align:center}
+.stat-num{font-family:'Cabinet Grotesk',sans-serif;font-size:28px;font-weight:900;line-height:1}
+.stat-label{font-size:11px;color:var(--muted2);margin-top:4px;font-weight:600}
+.chart-wrap{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.chart-title{font-size:12px;font-weight:700;color:var(--muted2);letter-spacing:.5px;text-transform:uppercase;margin-bottom:14px}
+.bar-chart{display:flex;align-items:flex-end;gap:4px;height:80px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.bar{width:100%;border-radius:4px 4px 0 0;transition:height .8s cubic-bezier(.22,.68,0,1);min-height:4px}
+.bar-lbl{font-size:9px;color:var(--muted);text-align:center}
+.skill-prog-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)}
+.skill-prog-row:last-child{border-bottom:none}
+.skill-prog-name{font-size:12px;font-weight:600;min-width:80px;flex-shrink:0}
+.skill-prog-bar-wrap{flex:1;background:var(--surface3);border-radius:999px;height:6px;overflow:hidden}
+.skill-prog-bar{height:100%;border-radius:999px;background:var(--grad1)}
+.skill-prog-pct{font-size:11px;color:var(--muted2);min-width:35px;text-align:right}
+
+/* ── CERTIFICATE ── */
+.cert-preview{background:linear-gradient(135deg,#070910 0%,#0f1a2e 50%,#070910 100%);border:2px solid var(--accent);border-radius:20px;padding:32px 24px;text-align:center;position:relative;overflow:hidden;margin-bottom:16px}
+.cert-preview::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 0%,rgba(0,245,160,.08),transparent);pointer-events:none}
+.cert-corner{position:absolute;width:60px;height:60px;border-color:var(--accent);border-style:solid;opacity:.4}
+.cert-corner.tl{top:12px;left:12px;border-width:2px 0 0 2px;border-radius:4px 0 0 0}
+.cert-corner.tr{top:12px;right:12px;border-width:2px 2px 0 0;border-radius:0 4px 0 0}
+.cert-corner.bl{bottom:12px;left:12px;border-width:0 0 2px 2px;border-radius:0 0 0 4px}
+.cert-corner.br{bottom:12px;right:12px;border-width:0 2px 2px 0;border-radius:0 0 4px 0}
+.cert-logo{font-family:'Cabinet Grotesk',sans-serif;font-size:13px;font-weight:900;letter-spacing:3px;color:var(--accent);opacity:.7;margin-bottom:20px}
+.cert-title{font-size:11px;letter-spacing:3px;color:var(--muted2);text-transform:uppercase;margin-bottom:8px}
+.cert-name{font-family:'Cabinet Grotesk',sans-serif;font-size:28px;font-weight:900;color:var(--text);margin-bottom:6px;line-height:1.2}
+.cert-sub{font-size:12px;color:var(--muted2);margin-bottom:20px;line-height:1.6}
+.cert-skills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:20px}
+.cert-skill-pill{padding:4px 12px;border-radius:999px;background:rgba(0,245,160,.1);border:1px solid rgba(0,245,160,.25);font-size:11px;color:var(--accent);font-weight:600}
+.cert-date{font-size:11px;color:var(--muted);letter-spacing:.5px}
+.cert-seal{font-size:36px;margin-bottom:8px}
+
+/* ── LEADERBOARD ── */
+.lb-row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);margin-bottom:8px;transition:border-color .2s}
+.lb-row.you{border-color:var(--accent);background:rgba(0,245,160,.05)}
+.lb-rank{font-family:'Cabinet Grotesk',sans-serif;font-size:18px;font-weight:900;min-width:32px;color:var(--muted)}
+.lb-rank.gold{color:#ffd700}.lb-rank.silver{color:#c0c0c0}.lb-rank.bronze{color:#cd7f32}
+.lb-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.lb-info{flex:1}
+.lb-name{font-size:13px;font-weight:700}
+.lb-meta{font-size:11px;color:var(--muted2);margin-top:2px}
+.lb-score{font-family:'Cabinet Grotesk',sans-serif;font-size:16px;font-weight:900;color:var(--accent)}
+.share-card{background:linear-gradient(135deg,rgba(0,245,160,.08),rgba(123,94,167,.08));border:1px solid var(--border2);border-radius:var(--radius);padding:20px;text-align:center;margin-bottom:14px}
+
+/* ── STREAK ── */
+.streak-num{font-family:'Cabinet Grotesk',sans-serif;font-size:64px;font-weight:900;line-height:1;background:var(--grad1);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.week-dots{display:flex;gap:8px;justify-content:center;margin:16px 0}
+.dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;border:2px solid var(--border)}
+.dot.done{background:var(--accent);border-color:var(--accent);color:#000}
+.dot.today{border-color:var(--accent);color:var(--accent)}
+
+/* ── ROADMAP ── */
+.roadmap-step{display:flex;gap:14px;align-items:flex-start;padding:14px 0;position:relative}
+.roadmap-step::after{content:'';position:absolute;left:19px;top:44px;bottom:-14px;width:2px;background:var(--border);z-index:0}
+.roadmap-step:last-child::after{display:none}
+.step-dot{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;position:relative;z-index:1;border:2px solid var(--border)}
+.step-dot.done{background:var(--accent);border-color:var(--accent)}
+.step-dot.current{background:rgba(0,245,160,.1);border-color:var(--accent)}
+.step-content{flex:1;padding-top:6px}
+.step-title{font-size:14px;font-weight:700;margin-bottom:4px}
+.step-desc{font-size:12px;color:var(--muted2);line-height:1.6}
+
+/* ── HISTORY ── */
+.history-row{background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:8px;display:flex;align-items:center;gap:12px}
+.history-day-num{font-family:'Cabinet Grotesk',sans-serif;font-size:22px;font-weight:900;color:var(--accent);min-width:48px}
+.history-info{flex:1}
+.history-date{font-size:12px;color:var(--muted2)}
+.history-tasks{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── REFLECT ── */
+.reflect-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.rtab{padding:7px 14px;border-radius:999px;border:1.5px solid var(--border2);background:none;color:var(--muted2);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s}
+.rtab.active{border-color:var(--accent);color:var(--accent);background:rgba(0,245,160,.08)}
+.reflect-entry{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;font-size:13px;line-height:1.6}
+.reflect-entry .re-meta{font-size:11px;color:var(--muted);margin-top:6px}
+
+/* ── INTERNSHIP (Jobs tab) ── */
+.intern-grid{display:flex;flex-direction:column;gap:10px}
+.intern-card{display:block;padding:14px 16px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface2);text-decoration:none;transition:all .2s}
+.intern-card:hover{border-color:var(--accent2);transform:translateY(-2px)}
+.intern-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.intern-platform{font-size:10px;font-weight:800;padding:3px 9px;border-radius:5px;letter-spacing:.5px}
+.ip-linkedin{background:#0a66c2;color:#fff}.ip-internshala{background:#006bbd;color:#fff}
+.ip-naukri{background:#ff7555;color:#fff}.ip-indeed{background:#2164f3;color:#fff}
+.ip-unstop{background:#7c3aed;color:#fff}.ip-wellfound{background:#222;color:#fff}
+.ip-kaggle{background:#20beff;color:#000}.ip-hackerearth{background:#44b1e4;color:#000}
+.ip-glassdoor{background:#0caa41;color:#fff}
+.intern-tag{font-size:10px;color:var(--muted2);background:var(--surface3);border:1px solid var(--border);padding:2px 8px;border-radius:4px;font-weight:600}
+.intern-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:3px}
+.intern-meta{font-size:11px;color:var(--muted2);line-height:1.5}
+
+/* ── POMODORO ── */
+.pomo-wrap{text-align:center;padding:10px 0 6px}
+.pomo-ring{position:relative;width:200px;height:200px;margin:0 auto 20px}
+.pomo-ring svg{transform:rotate(-90deg)}
+.pomo-ring-bg{fill:none;stroke:var(--surface3);stroke-width:10}
+.pomo-ring-fill{fill:none;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .9s linear,stroke .4s}
+.pomo-time{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.pomo-digits{font-family:'Cabinet Grotesk',sans-serif;font-size:42px;font-weight:900;line-height:1}
+.pomo-label{font-size:11px;color:var(--muted2);font-weight:600;letter-spacing:1px;text-transform:uppercase;margin-top:3px}
+.pomo-btns{display:flex;gap:10px;justify-content:center;margin-bottom:16px}
+.pomo-btn{padding:10px 24px;border-radius:999px;border:none;font-family:'Cabinet Grotesk',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .2s}
+.pomo-start{background:var(--grad1);color:#000;box-shadow:0 4px 16px rgba(0,245,160,.25)}
+.pomo-pause{background:var(--surface2);color:var(--text);border:1.5px solid var(--border2)}
+.pomo-reset{background:var(--surface2);color:var(--muted2);border:1.5px solid var(--border)}
+.pomo-modes{display:flex;gap:6px;justify-content:center;margin-bottom:14px}
+.pomo-mode{padding:6px 14px;border-radius:999px;border:1.5px solid var(--border2);background:none;color:var(--muted2);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s}
+.pomo-mode.active{border-color:var(--accent);color:var(--accent);background:rgba(0,245,160,.08)}
+.pomo-sessions{display:flex;gap:6px;justify-content:center;margin-bottom:8px}
+.pomo-dot{width:10px;height:10px;border-radius:50%;background:var(--border2);transition:background .3s}
+.pomo-dot.done{background:var(--accent)}
+.pomo-task-label{font-size:12px;color:var(--muted2);padding:8px 16px;background:var(--surface2);border-radius:999px;display:inline-block;cursor:pointer;border:1px solid var(--border)}
+
+/* ── AI TASKS ── */
+.ai-task-card{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:18px;margin-bottom:12px}
+.ai-task-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.ai-task-skill{font-size:12px;font-weight:700;color:var(--accent2);letter-spacing:.5px}
+.ai-task-diff{font-size:11px;padding:3px 10px;border-radius:999px;background:var(--surface3);color:var(--muted2);border:1px solid var(--border)}
+.ai-task-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--border)}
+.ai-task-item:last-child{border-bottom:none}
+.ai-task-num{font-family:'Cabinet Grotesk',sans-serif;font-size:16px;font-weight:900;color:var(--accent);min-width:22px;line-height:1.4;flex-shrink:0}
+.ai-task-text{font-size:13px;line-height:1.6;color:var(--text)}
+.ai-task-why{font-size:11px;color:var(--muted2);margin-top:3px;font-style:italic}
+.gen-loading{text-align:center;padding:32px;color:var(--muted2)}
+.gen-loading .spin{font-size:32px;animation:spin 1.2s linear infinite;display:block;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.regen-btn{display:flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--accent2);background:none;color:var(--accent2);font-size:12px;font-weight:700;cursor:pointer;transition:all .2s;margin:0 auto}
+.regen-btn:hover{background:rgba(123,94,167,.1)}
+
+/* ── FRIENDS ── */
+.friend-card{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--surface2);border:1.5px solid var(--border);margin-bottom:8px;transition:border-color .2s}
+.friend-avatar{width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:var(--surface3);border:2px solid var(--border2)}
+.friend-avatar.online{border-color:var(--accent)}
+.friend-info{flex:1}
+.friend-name{font-size:14px;font-weight:700}
+.friend-meta{font-size:11px;color:var(--muted2);margin-top:3px;line-height:1.5}
+.friend-streak{font-family:'Cabinet Grotesk',sans-serif;font-size:15px;font-weight:900;color:var(--accent4)}
+.friend-status{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.status-online{background:var(--accent)}.status-away{background:var(--accent4)}.status-offline{background:var(--muted)}
+.invite-box{background:var(--surface2);border:1.5px dashed var(--border2);border-radius:var(--radius);padding:20px;text-align:center;margin-bottom:14px}
+.invite-code{font-family:'Cabinet Grotesk',sans-serif;font-size:28px;font-weight:900;letter-spacing:6px;color:var(--accent);background:var(--surface3);border-radius:10px;padding:12px 20px;display:inline-block;margin:10px 0;border:1px solid rgba(0,245,160,.2)}
+.challenge-card{background:linear-gradient(135deg,rgba(123,94,167,.1),rgba(79,172,254,.08));border:1.5px solid var(--border2);border-radius:var(--radius);padding:16px;margin-bottom:10px}
+.challenge-vs{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.challenge-user{flex:1;text-align:center}
+.challenge-user-name{font-size:12px;font-weight:700;margin-bottom:4px}
+.challenge-score{font-family:'Cabinet Grotesk',sans-serif;font-size:22px;font-weight:900}
+.vs-badge{font-size:11px;font-weight:900;color:var(--accent3);background:rgba(240,93,93,.15);border:1px solid rgba(240,93,93,.3);padding:4px 8px;border-radius:6px;flex-shrink:0}
+.challenge-bar-wrap{background:var(--surface3);border-radius:999px;height:8px;overflow:hidden}
+.challenge-bar-you{height:100%;background:var(--grad1);border-radius:999px;transition:width 1s}
+.add-friend-row{display:flex;gap:8px;margin-bottom:14px}
+.add-friend-row input{flex:1;margin-top:0}
+.add-friend-row button{padding:0 16px;background:var(--accent);color:#000;border:none;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;flex-shrink:0}
+/* ── TOAST ── */
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface3);border:1px solid var(--border2);border-radius:999px;padding:10px 20px;font-size:13px;font-weight:600;opacity:0;transition:all .3s;pointer-events:none;z-index:999;white-space:nowrap;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ── MISC ── */
+.section-divider{height:1px;background:var(--border);margin:20px 0}
+.badge-pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:.5px}
+.mt-8{margin-top:8px}.mt-14{margin-top:14px}.mt-20{margin-top:20px}
+.flex-between{display:flex;justify-content:space-between;align-items:center}
+.page-title{font-family:'Cabinet Grotesk',sans-serif;font-size:22px;font-weight:900;margin-bottom:4px}
+.page-sub{font-size:13px;color:var(--muted2);margin-bottom:16px}
+.empty-state{text-align:center;padding:40px 20px;color:var(--muted2)}
+.empty-state .empty-icon{font-size:40px;margin-bottom:12px}
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH ══ -->
+<div id="page-auth" class="page auth-wrap">
+  <div class="auth-bg"></div>
+  <div style="text-align:center;margin-bottom:8px">
+    <div class="auth-logo"><span class="logo-nex">Nex</span><span class="logo-step">Step</span></div>
+    <div class="auth-sub">Your AI-powered adaptive learning planner</div>
+  </div>
+  <div class="auth-box">
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchAuthTab('login')">Login</button>
+      <button class="auth-tab" onclick="switchAuthTab('register')">Register</button>
+    </div>
+    <!-- Login -->
+    <div id="auth-login">
+      <label>Email</label>
+      <input type="email" id="login-email" placeholder="you@email.com"/>
+      <label>Password</label>
+      <input type="password" id="login-pass" placeholder="Your password"/>
+      <div class="error-msg" id="login-error">⚠ Invalid email or password.</div>
+      <button class="btn btn-primary mt-14" onclick="doLogin()">Login →</button>
+    </div>
+    <!-- Register -->
+    <div id="auth-register" style="display:none">
+      <label>Full Name</label>
+      <input type="text" id="reg-name" placeholder="e.g. Arjun Sharma"/>
+      <label>Email</label>
+      <input type="email" id="reg-email" placeholder="you@email.com"/>
+      <label>Password</label>
+      <input type="password" id="reg-pass" placeholder="Min 6 characters"/>
+      <label>Confirm Password</label>
+      <input type="password" id="reg-confirm" placeholder="Repeat password"/>
+      <div class="error-msg" id="reg-error">⚠ Check all fields.</div>
+      <button class="btn btn-primary mt-14" onclick="doRegister()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MAIN APP PAGES ══ -->
+
+<!-- HOME -->
+<div class="page" id="page-home">
+  <div class="greeting">Hey, <span id="user-name-display">there</span> 👋</div>
+  <p style="font-size:13px;color:var(--muted2);margin-bottom:20px">Set up your personalized learning plan below.</p>
+
+  <div class="api-banner">
+    <strong>🤖 AI Features (Claude)</strong> — Paste your Anthropic API key to unlock AI Mentor & Mock Interview.
+    <div class="api-input-wrap">
+      <input type="password" id="api-key-input" placeholder="sk-ant-..." style="font-size:12px"/>
+      <button class="api-save-btn" onclick="saveApiKey()">Save</button>
+    </div>
+    <div id="api-status" style="font-size:11px;margin-top:6px;color:var(--muted)">No key saved yet</div>
+  </div>
+
+  <div class="card">
+    <div class="page-label">Pick Your Skills</div>
+    <div class="skill-grid" id="skill-grid">
+      <span class="skill-chip" data-skill="Java" onclick="toggleSkill(this)">☕ Java</span>
+      <span class="skill-chip" data-skill="Python" onclick="toggleSkill(this)">🐍 Python</span>
+      <span class="skill-chip" data-skill="DSA" onclick="toggleSkill(this)">🧩 DSA</span>
+      <span class="skill-chip" data-skill="WebDev" onclick="toggleSkill(this)">🌐 Web Dev</span>
+      <span class="skill-chip" data-skill="ML" onclick="toggleSkill(this)">🤖 ML</span>
+      <span class="skill-chip" data-skill="React" onclick="toggleSkill(this)">⚛️ React</span>
+      <span class="skill-chip" data-skill="NodeJS" onclick="toggleSkill(this)">🟢 Node.js</span>
+      <span class="skill-chip" data-skill="SQL" onclick="toggleSkill(this)">🗄️ SQL</span>
+      <span class="skill-chip" data-skill="Git" onclick="toggleSkill(this)">🔧 Git/DevOps</span>
+      <span class="skill-chip" data-skill="Cloud" onclick="toggleSkill(this)">☁️ Cloud/AWS</span>
+      <span class="skill-chip" data-skill="SystemDesign" onclick="toggleSkill(this)">🏗️ System Design</span>
+      <span class="skill-chip" data-skill="Cyber" onclick="toggleSkill(this)">🔐 Cybersecurity</span>
+      <span class="skill-chip" data-skill="Flutter" onclick="toggleSkill(this)">📱 Flutter</span>
+      <span class="skill-chip" data-skill="CSharp" onclick="toggleSkill(this)">💠 C#/.NET</span>
+      <span class="skill-chip" data-skill="TypeScript" onclick="toggleSkill(this)">🔷 TypeScript</span>
+      <span class="skill-chip" data-skill="Go" onclick="toggleSkill(this)">🐹 Go</span>
+      <span class="skill-chip" data-skill="Kotlin" onclick="toggleSkill(this)">🟣 Kotlin</span>
+      <span class="skill-chip" data-skill="GraphQL" onclick="toggleSkill(this)">🔺 GraphQL</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="page-label">Career Goal</div>
+    <div class="goal-grid">
+      <div class="goal-card" data-goal="Software Developer" onclick="selectGoal(this)"><div class="goal-icon">💻</div><div class="goal-name">Software Developer</div></div>
+      <div class="goal-card" data-goal="Web Developer" onclick="selectGoal(this)"><div class="goal-icon">🌐</div><div class="goal-name">Web Developer</div></div>
+      <div class="goal-card" data-goal="Data Scientist" onclick="selectGoal(this)"><div class="goal-icon">📊</div><div class="goal-name">Data Scientist</div></div>
+      <div class="goal-card" data-goal="AI Engineer" onclick="selectGoal(this)"><div class="goal-icon">🤖</div><div class="goal-name">AI Engineer</div></div>
+      <div class="goal-card" data-goal="Mobile Developer" onclick="selectGoal(this)"><div class="goal-icon">📱</div><div class="goal-name">Mobile Developer</div></div>
+      <div class="goal-card" data-goal="DevOps Engineer" onclick="selectGoal(this)"><div class="goal-icon">⚙️</div><div class="goal-name">DevOps Engineer</div></div>
+      <div class="goal-card" data-goal="Cybersecurity Analyst" onclick="selectGoal(this)"><div class="goal-icon">🔐</div><div class="goal-name">Cybersecurity</div></div>
+      <div class="goal-card" data-goal="Full Stack Developer" onclick="selectGoal(this)"><div class="goal-icon">🚀</div><div class="goal-name">Full Stack Dev</div></div>
+      <div class="goal-card" data-goal="Cloud Architect" onclick="selectGoal(this)"><div class="goal-icon">☁️</div><div class="goal-name">Cloud Architect</div></div>
+      <div class="goal-card" data-goal="Backend Developer" onclick="selectGoal(this)"><div class="goal-icon">🔧</div><div class="goal-name">Backend Developer</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="page-label">Plan Duration</div>
+    <select id="plan-duration">
+      <option value="7">7 Days — Quick Sprint</option>
+      <option value="14" selected>14 Days — Standard</option>
+      <option value="21">21 Days — Committed</option>
+      <option value="30">30 Days — Solid Month</option>
+      <option value="60">60 Days — Deep Dive</option>
+      <option value="90">90 Days — Full Transform</option>
+    </select>
+  </div>
+
+  <button class="btn btn-primary" onclick="generatePlan()">🚀 Generate My Plan</button>
+  <button class="btn btn-secondary mt-8" onclick="showLogoutModal()" style="margin-top:8px;border-color:var(--accent3);color:var(--accent3)">🚪 Logout</button>
+</div>
+
+<!-- PLAN -->
+<div class="page" id="page-plan">
+  <div id="plan-content"></div>
+</div>
+
+<!-- AI MENTOR -->
+<div class="page" id="page-ai">
+  <div class="page-title">🤖 AI Mentor</div>
+  <p class="page-sub">Ask anything about your learning — Claude will guide you.</p>
+  <div id="ai-context-area"></div>
+  <div class="chat-wrap">
+    <div class="chat-messages" id="chat-messages">
+      <div class="chat-msg ai">👋 Hi! I'm your AI learning mentor powered by Claude. Ask me anything about your skills, stuck on a concept, need help with a problem, or want career advice — I'm here!</div>
+    </div>
+    <div class="chat-input-wrap">
+      <textarea class="chat-input" id="chat-input" placeholder="Ask me anything..." rows="1" onkeydown="chatKeyDown(event)"></textarea>
+      <button class="chat-send" onclick="sendChat()">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOCK INTERVIEW -->
+<div class="page" id="page-interview">
+  <div class="page-title">🎤 Mock Interview</div>
+  <p class="page-sub">AI-powered interview practice for your career goal.</p>
+  <div id="interview-content">
+    <div class="interview-type-btns">
+      <button class="itype-btn active" onclick="setIType('DSA',this)">💡 DSA</button>
+      <button class="itype-btn" onclick="setIType('Conceptual',this)">📚 Conceptual</button>
+      <button class="itype-btn" onclick="setIType('HR',this)">🤝 HR</button>
+      <button class="itype-btn" onclick="setIType('System Design',this)">🏗️ System Design</button>
+    </div>
+    <button class="btn btn-purple" onclick="startInterview()">🎤 Start Interview Session</button>
+    <div id="interview-qa"></div>
+  </div>
+</div>
+
+<!-- ANALYTICS -->
+<div class="page" id="page-analytics">
+  <div class="page-title">📊 Analytics</div>
+  <p class="page-sub">Your learning progress at a glance.</p>
+  <div id="analytics-content"></div>
+</div>
+
+<!-- ROADMAP -->
+<div class="page" id="page-roadmap">
+  <div class="page-title">🗺️ Career Roadmap</div>
+  <p class="page-sub">Your path to becoming a <span id="roadmap-goal" style="color:var(--accent2)">developer</span>.</p>
+  <div id="roadmap-content"></div>
+</div>
+
+<!-- STREAK -->
+<div class="page" id="page-streak">
+  <div class="page-title">🔥 Learning Streak</div>
+  <p class="page-sub">Consistency is everything.</p>
+  <div id="streak-content"></div>
+</div>
+
+<!-- HISTORY -->
+<div class="page" id="page-history">
+  <div class="page-title">🕐 Day History</div>
+  <p class="page-sub">All your completed days.</p>
+  <div id="history-content"></div>
+</div>
+
+<!-- REFLECT -->
+<div class="page" id="page-reflect">
+  <div class="page-title">✏️ Daily Reflection</div>
+  <p class="page-sub">Track what you learn, what confuses you, how you improve.</p>
+  <div class="reflect-tabs">
+    <button class="rtab active" onclick="setReflectTab('understood',this)">✅ Understood</button>
+    <button class="rtab" onclick="setReflectTab('confused',this)">❓ Confused</button>
+    <button class="rtab" onclick="setReflectTab('improved',this)">📈 Improved</button>
+  </div>
+  <div class="card">
+    <textarea id="reflect-text" rows="4" placeholder="Write your reflection for today..." style="margin-top:0;background:transparent;border:none;padding:0;resize:none;width:100%;font-size:14px;color:var(--text);outline:none"></textarea>
+    <button class="btn btn-primary mt-8" onclick="saveReflection()" style="margin-top:12px">Save Reflection</button>
+  </div>
+  <div id="reflect-entries"></div>
+</div>
+
+<!-- CERTIFICATE -->
+<div class="page" id="page-cert">
+  <div class="page-title">🎓 Certificate</div>
+  <p class="page-sub">Complete your plan to earn your certificate.</p>
+  <div id="cert-content"></div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="page" id="page-lb">
+  <div class="page-title">🏆 Leaderboard</div>
+  <p class="page-sub">See how you rank among learners.</p>
+  <div id="lb-content"></div>
+</div>
+
+<!-- JOBS -->
+<div class="page" id="page-jobs">
+  <div class="page-title">💼 Internships</div>
+  <p class="page-sub">Curated for your career goal.</p>
+  <div id="jobs-content"></div>
+</div>
+
+<!-- POMODORO -->
+<div class="page" id="page-pomo">
+  <div class="page-title">⏱️ Focus Timer</div>
+  <p class="page-sub">Pomodoro technique — deep work, short breaks.</p>
+  <div class="card">
+    <div class="pomo-modes">
+      <button class="pomo-mode active" id="pm-focus" onclick="setPomoMode('focus',this)">🎯 Focus 25m</button>
+      <button class="pomo-mode" id="pm-short" onclick="setPomoMode('short',this)">☕ Break 5m</button>
+      <button class="pomo-mode" id="pm-long" onclick="setPomoMode('long',this)">🛌 Long 15m</button>
+    </div>
+    <div class="pomo-wrap">
+      <div class="pomo-ring">
+        <svg width="200" height="200" viewBox="0 0 200 200">
+          <circle class="pomo-ring-bg" cx="100" cy="100" r="88"/>
+          <circle class="pomo-ring-fill" id="pomo-ring-fill" cx="100" cy="100" r="88" stroke="#00f5a0" stroke-dasharray="553" stroke-dashoffset="0"/>
+        </svg>
+        <div class="pomo-time">
+          <div class="pomo-digits" id="pomo-display">25:00</div>
+          <div class="pomo-label" id="pomo-state-label">Ready</div>
+        </div>
+      </div>
+      <div class="pomo-sessions" id="pomo-sessions"></div>
+      <div class="pomo-btns">
+        <button class="pomo-btn pomo-start" id="pomo-start-btn" onclick="pomoStart()">▶ Start</button>
+        <button class="pomo-btn pomo-reset" onclick="pomoReset()">↺ Reset</button>
+      </div>
+      <div id="pomo-current-task" onclick="pickPomoTask()" class="pomo-task-label">📌 Tap to set focus task</div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="page-label">Today's Sessions</div>
+    <div id="pomo-log" style="margin-top:10px;font-size:13px;color:var(--muted2)">No sessions yet — start your first focus block!</div>
+  </div>
+  <div class="card">
+    <div class="page-label">Tips</div>
+    <div style="font-size:13px;color:var(--muted2);line-height:1.9;margin-top:6px">
+      🍅 <strong style="color:var(--text)">25 min focus</strong> → full attention on one task<br>
+      ☕ <strong style="color:var(--text)">5 min break</strong> → stand up, stretch, water<br>
+      🛌 <strong style="color:var(--text)">15 min break</strong> → every 4 sessions<br>
+      📵 <strong style="color:var(--text)">Phone away</strong> → no notifications during focus
+    </div>
+  </div>
+</div>
+
+<!-- AI TASKS -->
+<div class="page" id="page-aitasks">
+  <div class="page-title">✨ AI-Generated Tasks</div>
+  <p class="page-sub">Claude builds a custom study plan just for you — based on your level & goals.</p>
+  <div id="aitasks-controls" class="card">
+    <div class="page-label">Customize Your Plan</div>
+    <label>Focus Area</label>
+    <select id="ait-skill-select" style="margin-top:6px"></select>
+    <label>Your Current Level</label>
+    <select id="ait-level-select" style="margin-top:6px">
+      <option value="complete beginner">Complete Beginner (never touched it)</option>
+      <option value="beginner" selected>Beginner (know basics)</option>
+      <option value="intermediate">Intermediate (built small projects)</option>
+      <option value="advanced">Advanced (professional experience)</option>
+    </select>
+    <label>Task Count</label>
+    <select id="ait-count-select" style="margin-top:6px">
+      <option value="3">3 tasks (light day)</option>
+      <option value="5" selected>5 tasks (standard)</option>
+      <option value="7">7 tasks (intensive)</option>
+    </select>
+    <label>Special Focus (optional)</label>
+    <input type="text" id="ait-focus-input" placeholder="e.g. I struggle with recursion, focus on that"/>
+    <button class="btn btn-purple" style="margin-top:14px" onclick="generateAITasks()">✨ Generate My Tasks</button>
+  </div>
+  <div id="aitasks-output"></div>
+</div>
+
+<!-- FRIENDS -->
+<div class="page" id="page-friends">
+  <div class="page-title">👥 Study Squad</div>
+  <p class="page-sub">Study with friends, challenge each other, stay accountable.</p>
+
+  <div class="card">
+    <div class="page-label">Your Invite Code</div>
+    <div class="invite-box">
+      <div style="font-size:13px;color:var(--muted2);margin-bottom:4px">Share this code with friends to connect</div>
+      <div class="invite-code" id="my-invite-code">——</div>
+      <div style="display:flex;gap:8px;justify-content:center;margin-top:8px">
+        <button class="btn btn-secondary btn-sm" onclick="copyInviteCode()">📋 Copy Code</button>
+        <button class="btn btn-secondary btn-sm" onclick="shareInviteCode()">📤 Share</button>
+      </div>
+    </div>
+    <div class="page-label" style="margin-top:8px">Add a Friend</div>
+    <div class="add-friend-row" style="margin-top:8px">
+      <input type="text" id="friend-code-input" placeholder="Enter friend's code (e.g. NX-4829)" style="margin-top:0"/>
+      <button onclick="addFriend()">Add</button>
+    </div>
+  </div>
+
+  <div id="challenges-section"></div>
+
+  <div class="card">
+    <div class="page-label">Your Squad</div>
+    <div id="friends-list" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card">
+    <div class="page-label">Weekly Leaderboard</div>
+    <div id="squad-lb" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <button class="nav-btn active" id="nav-plan" onclick="navTo('page-plan','nav-plan');renderPlan()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Plan
+  </button>
+  <button class="nav-btn" id="nav-ai" onclick="navTo('page-ai','nav-ai');renderAIContext()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>AI
+  </button>
+  <button class="nav-btn" id="nav-interview" onclick="navTo('page-interview','nav-interview')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/></svg>Interview
+  </button>
+  <button class="nav-btn" id="nav-analytics" onclick="navTo('page-analytics','nav-analytics');renderAnalytics()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>Stats
+  </button>
+  <button class="nav-btn" id="nav-more" onclick="toggleMoreMenu()">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="19" r="1" fill="currentColor"/></svg>More
+  </button>
+</nav>
+
+<!-- MORE MENU -->
+<div id="more-menu" style="display:none;position:fixed;bottom:72px;right:12px;background:var(--surface2);border:1px solid var(--border2);border-radius:16px;padding:8px;z-index:200;box-shadow:0 8px 32px rgba(0,0,0,.4)">
+  <div onclick="navTo('page-pomo','nav-more');initPomo();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">⏱️ Focus Timer</div>
+  <div onclick="navTo('page-aitasks','nav-more');initAITasks();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">✨ AI Tasks</div>
+  <div onclick="navTo('page-friends','nav-more');renderFriends();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">👥 Study Squad</div>
+  <div onclick="navTo('page-roadmap','nav-more');toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">🗺️ Roadmap</div>
+  <div onclick="navTo('page-streak','nav-more');renderStreak();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">🔥 Streak</div>
+  <div onclick="navTo('page-history','nav-more');renderHistory();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">🕐 History</div>
+  <div onclick="navTo('page-reflect','nav-more');renderReflections();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">✏️ Reflect</div>
+  <div onclick="navTo('page-cert','nav-more');renderCertificate();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">🎓 Certificate</div>
+  <div onclick="navTo('page-lb','nav-more');renderLeaderboard();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">🏆 Leaderboard</div>
+  <div onclick="navTo('page-jobs','nav-more');renderJobs();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">💼 Jobs</div>
+  <div onclick="showLogoutModal();toggleMoreMenu()" style="padding:10px 16px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;color:var(--accent3);transition:background .2s" onmouseover="this.style.background='var(--surface3)'" onmouseout="this.style.background='none'">🚪 Logout</div>
+</div>
+
+<!-- LOGOUT MODAL -->
+<div id="logout-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);z-index:500;align-items:center;justify-content:center;padding:24px">
+  <div style="background:var(--surface);border:1px solid var(--border2);border-radius:20px;padding:28px;max-width:340px;width:100%;text-align:center">
+    <div style="font-size:40px;margin-bottom:12px">🚪</div>
+    <div style="font-family:'Cabinet Grotesk',sans-serif;font-size:20px;font-weight:900;margin-bottom:8px">Logging out?</div>
+    <div style="font-size:13px;color:var(--muted2);margin-bottom:24px;line-height:1.6">Your progress, streak and history are all saved. You can log back in anytime.</div>
+    <button class="btn btn-primary" style="margin-bottom:10px" onclick="doLogout()">Yes, Logout</button>
+    <button class="btn btn-secondary" onclick="hideLogoutModal()">Cancel — Stay In</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ══════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════
+const DEFAULT_STATE = {
+  users:[],currentUser:null,
+  selectedSkills:[],selectedGoal:'',planDuration:14,
+  planGenerated:false,currentDay:1,dayLogs:[],
+  streak:0,lastCompleted:null,completedDays:[],
+  reflections:[],currentReflectTab:'understood',
+  adaptLevel:'medium',apiKey:'',
+  interviewType:'DSA',
+  pomoSessions:0,pomoLog:[],
+  friends:[],pendingChallenges:[],inviteCode:'',
+  aiTaskHistory:[]
+};
+let S = {...DEFAULT_STATE, ...JSON.parse(localStorage.getItem('nexstep_v4')||'{}')};
+function save(){ localStorage.setItem('nexstep_v4', JSON.stringify(S)); }
+
+// ══════════════════════════════════════
+//  INTERNSHIPS DB
+// ══════════════════════════════════════
+const INTERNSHIPS = {
+  'Software Developer':[
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Software Developer Internships',meta:'1000+ active listings · Filter by location & stipend',url:'https://www.linkedin.com/jobs/search/?keywords=software+developer+intern'},
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Software Development Internships',meta:'Free to apply · Remote & On-site · Stipend: ₹5k–₹25k/mo',url:'https://internshala.com/internships/software-development-internship/'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Software Engineer Intern',meta:'Top MNCs & startups · Freshers welcome',url:'https://www.naukri.com/software-developer-internship-jobs'},
+    {platform:'Unstop',cls:'ip-unstop',type:'Competitions',title:'Coding Challenges & Internships',meta:'Compete → Get hired · 500+ companies',url:'https://unstop.com/internships?domain=Engineering/Technology&oppType=internship'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Software Intern Jobs',meta:'Global listings · Filter: remote, stipend, duration',url:'https://in.indeed.com/q-software-developer-intern-jobs.html'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Software Engineer Intern at Startups',meta:'Top funded startups · Equity + stipend',url:'https://wellfound.com/jobs?role=software-engineer&jobType=internship'}
+  ],
+  'Web Developer':[
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Web Development Internships',meta:'HTML/CSS/JS/React · Remote-friendly · ₹5k–₹20k/mo',url:'https://internshala.com/internships/web-development-internship/'},
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Frontend / Web Dev Intern',meta:'Filter: React, Vue, Node.js · 500+ listings',url:'https://www.linkedin.com/jobs/search/?keywords=web+developer+intern'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Frontend Engineer Intern',meta:'React/Next.js roles · Funded startups',url:'https://wellfound.com/jobs?role=frontend-engineer&jobType=internship'},
+    {platform:'Unstop',cls:'ip-unstop',type:'Hackathons',title:'Web Dev Hackathons',meta:'Win a hackathon, land an offer',url:'https://unstop.com/hackathons'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Web Developer Internship',meta:'1000+ listings · Entry level',url:'https://www.naukri.com/web-developer-internship-jobs'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Web Developer Intern',meta:'Remote & hybrid options globally',url:'https://in.indeed.com/q-web-developer-intern-jobs.html'}
+  ],
+  'Data Scientist':[
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Data Science Internships',meta:'Python/ML/SQL · ₹8k–₹30k/mo · Flexible timing',url:'https://internshala.com/internships/data-science-internship/'},
+    {platform:'Kaggle',cls:'ip-kaggle',type:'Competitions',title:'Kaggle Competitions → Portfolio',meta:'Win competitions → Add to resume → Get hired',url:'https://www.kaggle.com/competitions'},
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Data Science Intern Jobs',meta:'Analytics, ML, NLP roles',url:'https://www.linkedin.com/jobs/search/?keywords=data+science+intern'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Data Analyst / Scientist Intern',meta:'Top analytics firms & product companies',url:'https://www.naukri.com/data-science-internship-jobs'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Data Science Intern at AI Startups',meta:'ML + AI-focused funded startups',url:'https://wellfound.com/jobs?role=data-scientist&jobType=internship'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Data Science Intern',meta:'Remote-friendly · Entry level',url:'https://in.indeed.com/q-data-science-intern-jobs.html'}
+  ],
+  'AI Engineer':[
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'AI / ML Engineer Internships',meta:'LLMs, NLP, CV roles · Top tech companies',url:'https://www.linkedin.com/jobs/search/?keywords=ai+engineer+intern'},
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Machine Learning Internships',meta:'AI/ML/DL roles · Remote · ₹10k–₹40k/mo',url:'https://internshala.com/internships/machine-learning-internship/'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'AI Startup Internships',meta:'GenAI, LLM, RAG roles at funded startups',url:'https://wellfound.com/jobs?role=machine-learning-engineer&jobType=internship'},
+    {platform:'Kaggle',cls:'ip-kaggle',type:'Portfolio',title:'Build AI Portfolio on Kaggle',meta:'Compete in AI challenges → Showcase to recruiters',url:'https://www.kaggle.com/competitions?hostSegmentIdFilter=5'},
+    {platform:'HackerEarth',cls:'ip-hackerearth',type:'Challenges',title:'AI/ML Hiring Challenges',meta:'Participate → Top performers get interviews',url:'https://www.hackerearth.com/challenges/hiring/'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'AI Engineer Intern',meta:'NLP, CV, Deep Learning positions',url:'https://www.naukri.com/artificial-intelligence-internship-jobs'}
+  ],
+  'Full Stack Developer':[
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Full Stack Developer Internships',meta:'MERN, MEAN, Django+React · ₹8k–₹30k/mo',url:'https://internshala.com/internships/full-stack-development-internship/'},
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Full Stack Intern Jobs',meta:'MERN/MEAN stack · Remote options',url:'https://www.linkedin.com/jobs/search/?keywords=full+stack+developer+intern'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Full Stack Engineer Intern',meta:'Startup equity + stipend · Ship real products',url:'https://wellfound.com/jobs?role=full-stack-engineer&jobType=internship'},
+    {platform:'Unstop',cls:'ip-unstop',type:'Hackathons',title:'Full Stack Hackathons',meta:'Build full apps in 48hrs → Get hired',url:'https://unstop.com/hackathons'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Full Stack Intern',meta:'Product companies & agencies',url:'https://www.naukri.com/full-stack-developer-internship-jobs'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Full Stack Intern',meta:'Remote friendly · Entry level',url:'https://in.indeed.com/q-full-stack-developer-intern-jobs.html'}
+  ],
+  'Backend Developer':[
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Backend Development Internships',meta:'Node.js, Python, Java, Go · ₹8k–₹25k/mo',url:'https://internshala.com/internships/backend-development-internship/'},
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Backend Engineer Intern Jobs',meta:'APIs, databases, microservices',url:'https://www.linkedin.com/jobs/search/?keywords=backend+developer+intern'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Backend Engineer Intern',meta:'Own backend systems from day one',url:'https://wellfound.com/jobs?role=backend-engineer&jobType=internship'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Backend Developer Intern',meta:'Product companies & SaaS startups',url:'https://www.naukri.com/backend-developer-internship-jobs'},
+    {platform:'Unstop',cls:'ip-unstop',type:'Hackathons',title:'Backend & API Hackathons',meta:'Build APIs → Win → Get hired',url:'https://unstop.com/hackathons'},
+    {platform:'HackerEarth',cls:'ip-hackerearth',type:'Challenges',title:'Backend Hiring Challenges',meta:'Solve coding problems → Get interview calls',url:'https://www.hackerearth.com/challenges/hiring/'}
+  ],
+  'DevOps Engineer':[
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'DevOps / Cloud Intern Jobs',meta:'AWS, Docker, Kubernetes, CI/CD roles',url:'https://www.linkedin.com/jobs/search/?keywords=devops+intern'},
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Cloud & DevOps Internships',meta:'Linux, AWS, Docker · ₹8k–₹25k/mo',url:'https://internshala.com/internships/cloud-computing-internship/'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'DevOps Engineer Intern',meta:'Infrastructure & deployment roles',url:'https://www.naukri.com/devops-internship-jobs'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'DevOps/Infrastructure Intern',meta:'Cloud-native startups · AWS/GCP/Azure',url:'https://wellfound.com/jobs?role=devops-engineer&jobType=internship'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'DevOps Intern',meta:'SRE, Platform Eng, Cloud Ops',url:'https://in.indeed.com/q-devops-intern-jobs.html'},
+    {platform:'HackerEarth',cls:'ip-hackerearth',type:'Challenges',title:'DevOps Hiring Challenges',meta:'Cloud challenges → Top candidates get offers',url:'https://www.hackerearth.com/challenges/hiring/'}
+  ],
+  'Cybersecurity Analyst':[
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Cybersecurity Intern Jobs',meta:'SOC, pen testing, VAPT roles',url:'https://www.linkedin.com/jobs/search/?keywords=cybersecurity+intern'},
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Cybersecurity Internships India',meta:'Ethical hacking, network security · ₹5k–₹20k/mo',url:'https://internshala.com/internships/cyber-security-internship/'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Security Analyst Intern',meta:'SIEM, VAPT, SOC analyst roles',url:'https://www.naukri.com/cyber-security-internship-jobs'},
+    {platform:'Unstop',cls:'ip-unstop',type:'CTF',title:'Cybersecurity CTF Competitions',meta:'Capture The Flag → Build skills → Get noticed',url:'https://unstop.com/competitions?domain=Engineering/Technology&subDomain=Cyber+Security'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Cybersecurity Intern',meta:'Entry level security roles',url:'https://in.indeed.com/q-cyber-security-intern-jobs.html'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Security Engineer Intern',meta:'Fintech & SaaS security roles',url:'https://wellfound.com/jobs?role=security-engineer&jobType=internship'}
+  ],
+  'Mobile Developer':[
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Android / Flutter Internships',meta:'React Native, Flutter, Kotlin · ₹5k–₹20k/mo',url:'https://internshala.com/internships/android-app-development-internship/'},
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Mobile Developer Intern Jobs',meta:'iOS, Android, Flutter, React Native',url:'https://www.linkedin.com/jobs/search/?keywords=mobile+developer+intern'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Mobile Engineer Intern',meta:'App startups · Cross-platform roles',url:'https://wellfound.com/jobs?role=mobile-engineer&jobType=internship'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Android/iOS Intern',meta:'Fresher-friendly listings',url:'https://www.naukri.com/android-developer-internship-jobs'},
+    {platform:'Unstop',cls:'ip-unstop',type:'Competitions',title:'App Development Competitions',meta:'Build apps → Win prizes → Get hired',url:'https://unstop.com/competitions?domain=Engineering/Technology'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Mobile Dev Intern',meta:'Remote & hybrid globally',url:'https://in.indeed.com/q-mobile-developer-intern-jobs.html'}
+  ],
+  'Cloud Architect':[
+    {platform:'LinkedIn',cls:'ip-linkedin',type:'Job Board',title:'Cloud Engineer / Architect Intern',meta:'AWS, Azure, GCP roles · Top companies',url:'https://www.linkedin.com/jobs/search/?keywords=cloud+architect+intern'},
+    {platform:'Internshala',cls:'ip-internshala',type:'India #1',title:'Cloud Computing Internships',meta:'AWS/Azure certified paths · ₹10k–₹35k/mo',url:'https://internshala.com/internships/cloud-computing-internship/'},
+    {platform:'Naukri',cls:'ip-naukri',type:'Job Board',title:'Cloud Engineer Intern',meta:'Infrastructure & cloud migration roles',url:'https://www.naukri.com/cloud-computing-internship-jobs'},
+    {platform:'Wellfound',cls:'ip-wellfound',type:'Startups',title:'Cloud Infrastructure Intern',meta:'Cloud-first startups · Real infra ownership',url:'https://wellfound.com/jobs?role=devops-engineer&jobType=internship'},
+    {platform:'HackerEarth',cls:'ip-hackerearth',type:'Challenges',title:'Cloud & Backend Hiring Challenges',meta:'Top performers get fast-tracked',url:'https://www.hackerearth.com/challenges/hiring/'},
+    {platform:'Indeed',cls:'ip-indeed',type:'Global',title:'Cloud Intern',meta:'SRE & Cloud Ops globally',url:'https://in.indeed.com/q-cloud-computing-intern-jobs.html'}
+  ]
+};
+
+// ══════════════════════════════════════
+//  CURRICULUM (abbreviated — same as v3 but with new skills)
+// ══════════════════════════════════════
+const CURRICULUM = {
+  Java:{name:'☕ Java',color:'#f89820',
+    easy:[{title:'Java Basics',tasks:['Print Hello World & understand main()','Declare variables: int, String, boolean','Write a simple if-else program'],time:'7:00–7:45 PM',resources:[{n:'W3Schools',u:'https://www.w3schools.com/java/'},{n:'Java Docs',u:'https://docs.oracle.com/javase/tutorial/'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+basics'}],practice:[{p:'LC',n:'#1 Two Sum',u:'https://leetcode.com/problems/two-sum/',d:'easy'},{p:'HR',n:'Hello World Java',u:'https://www.hackerrank.com/challenges/welcome-to-java/problem',d:'easy'},{p:'CC',n:'ATM',u:'https://www.codechef.com/problems/HS08TEST',d:'easy'}]},{title:'Java Loops & Arrays',tasks:['Practice for/while/do-while loops','Create and iterate over an integer array','Find array sum and average'],time:'7:00–7:45 PM',resources:[{n:'GFG',u:'https://www.geeksforgeeks.org/java-loops/'},{n:'W3Schools',u:'https://www.w3schools.com/java/java_arrays.asp'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+arrays+loops'}],practice:[{p:'LC',n:'#485 Max Consecutive Ones',u:'https://leetcode.com/problems/max-consecutive-ones/',d:'easy'},{p:'HR',n:'Java Loops I',u:'https://www.hackerrank.com/challenges/java-loops-i/problem',d:'easy'},{p:'CC',n:'Sum of Digits',u:'https://www.codechef.com/problems/FLOW006',d:'easy'}]},{title:'Java Methods & Strings',tasks:['Write 3 reusable methods','Practice String methods: length, split, replace','Reverse a string'],time:'7:00–7:45 PM',resources:[{n:'Java Strings',u:'https://docs.oracle.com/javase/8/docs/api/java/lang/String.html'},{n:'W3Schools',u:'https://www.w3schools.com/java/java_strings.asp'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+string+methods'}],practice:[{p:'LC',n:'#344 Reverse String',u:'https://leetcode.com/problems/reverse-string/',d:'easy'},{p:'HR',n:'Java Strings',u:'https://www.hackerrank.com/challenges/java-strings-introduction/problem',d:'easy'},{p:'GFG',n:'Reverse a String',u:'https://www.geeksforgeeks.org/problems/reverse-a-string/1',d:'easy'}]}],
+    medium:[{title:'OOP Core Concepts',tasks:['Encapsulation with getter/setter','Inheritance 2-level hierarchy','Polymorphism with method overriding'],time:'7:00–8:00 PM',resources:[{n:'Java OOP',u:'https://www.w3schools.com/java/java_oop.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/object-oriented-programming-oops-concept-in-java/'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+oop'}],practice:[{p:'HR',n:'Java Inheritance I',u:'https://www.hackerrank.com/challenges/java-inheritance-1/problem',d:'easy'},{p:'HR',n:'Java Abstract Class',u:'https://www.hackerrank.com/challenges/java-abstract-class/problem',d:'medium'},{p:'GFG',n:'OOP Questions',u:'https://www.geeksforgeeks.org/oops-interview-questions/',d:'medium'}]},{title:'Collections Framework',tasks:['ArrayList: add, remove, iterate','HashMap: store key-value pairs','Compare ArrayList vs LinkedList'],time:'7:00–8:00 PM',resources:[{n:'Java Collections',u:'https://www.w3schools.com/java/java_arraylist.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/collections-in-java-2/'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+collections'}],practice:[{p:'LC',n:'#49 Group Anagrams',u:'https://leetcode.com/problems/group-anagrams/',d:'medium'},{p:'LC',n:'#347 Top K Frequent',u:'https://leetcode.com/problems/top-k-frequent-elements/',d:'medium'},{p:'HR',n:'Java List',u:'https://www.hackerrank.com/challenges/java-list/problem',d:'easy'}]},{title:'Interfaces & Abstract',tasks:['Build interface Shape with area()','Implement Circle and Rectangle','Abstract class for common behavior'],time:'7:00–8:00 PM',resources:[{n:'Java Interface',u:'https://www.w3schools.com/java/java_interface.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/abstract-classes-in-java/'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+interface+abstract'}],practice:[{p:'HR',n:'Java Interface',u:'https://www.hackerrank.com/challenges/java-interface/problem',d:'medium'},{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'},{p:'GFG',n:'Stack using Queue',u:'https://www.geeksforgeeks.org/problems/stack-using-two-queues/1',d:'medium'}]}],
+    hard:[{title:'Exception & File I/O',tasks:['try-catch-finally with checked exceptions','Create custom exception class','Read/write a text file'],time:'7:00–8:30 PM',resources:[{n:'Java Exceptions',u:'https://www.w3schools.com/java/java_exceptions.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/file-class-in-java/'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+exception+file+io'}],practice:[{p:'HR',n:'Java Exception',u:'https://www.hackerrank.com/challenges/java-exception-handling/problem',d:'medium'},{p:'LC',n:'#297 Serialize BT',u:'https://leetcode.com/problems/serialize-and-deserialize-binary-tree/',d:'hard'},{p:'GFG',n:'Custom Exception',u:'https://www.geeksforgeeks.org/user-defined-custom-exception-in-java/',d:'medium'}]},{title:'Streams & Lambdas',tasks:['Lambda expressions to simplify code','Stream API: filter, map, collect','Build a functional data pipeline'],time:'7:00–8:30 PM',resources:[{n:'Java Streams',u:'https://www.geeksforgeeks.org/stream-in-java/'},{n:'Baeldung',u:'https://www.baeldung.com/java-8-streams'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+streams+lambda'}],practice:[{p:'HR',n:'Java Lambda',u:'https://www.hackerrank.com/challenges/java-lambda-expressions/problem',d:'medium'},{p:'LC',n:'#1470 Shuffle Array',u:'https://leetcode.com/problems/shuffle-the-array/',d:'easy'},{p:'GFG',n:'Java 8 Stream',u:'https://www.geeksforgeeks.org/stream-in-java/',d:'medium'}]},{title:'Multithreading',tasks:['Thread class & Runnable','synchronized methods','Producer-consumer example'],time:'7:00–8:30 PM',resources:[{n:'Java Threads',u:'https://www.w3schools.com/java/java_threads.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/multithreading-in-java/'},{n:'YouTube',u:'https://youtube.com/results?search_query=java+multithreading'}],practice:[{p:'LC',n:'#1115 Print FooBar',u:'https://leetcode.com/problems/print-foobar-alternately/',d:'medium'},{p:'HR',n:'Java Synchronized',u:'https://www.hackerrank.com/challenges/java-synchronized/problem',d:'hard'},{p:'GFG',n:'Producer Consumer',u:'https://www.geeksforgeeks.org/producer-consumer-solution-using-threads-java/',d:'hard'}]}]
+  },
+  Python:{name:'🐍 Python',color:'#3776ab',
+    easy:[{title:'Python Fundamentals',tasks:['Variables, data types, print','if/else and for/while loops','Define and call a function'],time:'7:00–7:45 PM',resources:[{n:'Python Docs',u:'https://docs.python.org/3/'},{n:'W3Schools',u:'https://www.w3schools.com/python/'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+beginners'}],practice:[{p:'HR',n:'Python Division',u:'https://www.hackerrank.com/challenges/python-division/problem',d:'easy'},{p:'CC',n:'Add Two Numbers',u:'https://www.codechef.com/problems/FLOW001',d:'easy'},{p:'LC',n:'#1 Two Sum',u:'https://leetcode.com/problems/two-sum/',d:'easy'}]},{title:'Lists & Dictionaries',tasks:['Create, slice, modify lists','Build a dictionary and access values','Use list comprehensions'],time:'7:00–7:45 PM',resources:[{n:'Python Lists',u:'https://www.w3schools.com/python/python_lists.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/python-list/'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+lists+dictionaries'}],practice:[{p:'HR',n:'List Comprehensions',u:'https://www.hackerrank.com/challenges/list-comprehensions/problem',d:'easy'},{p:'LC',n:'#217 Contains Duplicate',u:'https://leetcode.com/problems/contains-duplicate/',d:'easy'},{p:'GFG',n:'Python List Practice',u:'https://www.geeksforgeeks.org/python-list-exercise/',d:'easy'}]},{title:'File Handling & Modules',tasks:['Read/write a .txt file','Import os, math, random modules','Create your own module'],time:'7:00–7:45 PM',resources:[{n:'File I/O',u:'https://www.w3schools.com/python/python_file_handling.asp'},{n:'Modules',u:'https://docs.python.org/3/tutorial/modules.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+file+handling+modules'}],practice:[{p:'HR',n:'Alphabet Rangoli',u:'https://www.hackerrank.com/challenges/alphabet-rangoli/problem',d:'easy'},{p:'CC',n:'Turbo Sort',u:'https://www.codechef.com/problems/TSORT',d:'easy'},{p:'LC',n:'#14 Longest Prefix',u:'https://leetcode.com/problems/longest-common-prefix/',d:'easy'}]}],
+    medium:[{title:'OOP in Python',tasks:['Class with __init__, methods','Inheritance to extend base class','Dunder methods: __str__, __len__'],time:'7:00–8:00 PM',resources:[{n:'Python OOP',u:'https://www.w3schools.com/python/python_classes.asp'},{n:'GFG',u:'https://www.geeksforgeeks.org/object-oriented-programming-in-python/'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+oop'}],practice:[{p:'HR',n:'Classes: Complex Numbers',u:'https://www.hackerrank.com/challenges/class-1-dealing-with-complex-numbers/problem',d:'medium'},{p:'LC',n:'#155 Min Stack',u:'https://leetcode.com/problems/min-stack/',d:'medium'},{p:'GFG',n:'Python OOP',u:'https://www.geeksforgeeks.org/python-oops-concepts/',d:'medium'}]},{title:'Decorators & Generators',tasks:['Decorator for logging','@property for attribute access','Generator with yield'],time:'7:00–8:00 PM',resources:[{n:'Decorators',u:'https://www.geeksforgeeks.org/decorators-in-python/'},{n:'Generators',u:'https://www.geeksforgeeks.org/generators-in-python/'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+decorators+generators'}],practice:[{p:'HR',n:'Decorators',u:'https://www.hackerrank.com/challenges/decorators-2-name-directory/problem',d:'medium'},{p:'LC',n:'#328 Odd Even Linked List',u:'https://leetcode.com/problems/odd-even-linked-list/',d:'medium'},{p:'GFG',n:'Generator Expressions',u:'https://www.geeksforgeeks.org/generator-expressions/',d:'medium'}]},{title:'Error Handling & Testing',tasks:['Try/except with specific types','Write 5 unit tests with unittest','Handle custom exceptions'],time:'7:00–8:00 PM',resources:[{n:'Python Exceptions',u:'https://docs.python.org/3/tutorial/errors.html'},{n:'unittest',u:'https://docs.python.org/3/library/unittest.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+error+handling+testing'}],practice:[{p:'HR',n:'Exceptions',u:'https://www.hackerrank.com/challenges/exceptions/problem',d:'easy'},{p:'LC',n:'#138 Copy List',u:'https://leetcode.com/problems/copy-list-with-random-pointer/',d:'medium'},{p:'GFG',n:'Exception Handling',u:'https://www.geeksforgeeks.org/python-exception-handling/',d:'medium'}]}],
+    hard:[{title:'Async Python & APIs',tasks:['async/await with asyncio','API requests with requests/httpx','Parse JSON into Python objects'],time:'7:00–8:30 PM',resources:[{n:'asyncio',u:'https://docs.python.org/3/library/asyncio.html'},{n:'requests',u:'https://requests.readthedocs.io/'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+async+api'}],practice:[{p:'LC',n:'#295 Find Median Stream',u:'https://leetcode.com/problems/find-median-from-data-stream/',d:'hard'},{p:'HR',n:'Regex & Parsing',u:'https://www.hackerrank.com/domains/python?filters%5Bsubdomains%5D%5B%5D=py-regex',d:'medium'},{p:'GFG',n:'Python Asyncio',u:'https://www.geeksforgeeks.org/asyncio-in-python/',d:'hard'}]},{title:'Advanced Data Structures',tasks:['Stack & Queue using deque','Build a basic linked list','Understand time complexity'],time:'7:00–8:30 PM',resources:[{n:'GFG DS',u:'https://www.geeksforgeeks.org/python-data-structures-and-algorithms/'},{n:'Collections',u:'https://docs.python.org/3/library/collections.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+data+structures+advanced'}],practice:[{p:'LC',n:'#206 Reverse Linked List',u:'https://leetcode.com/problems/reverse-linked-list/',d:'easy'},{p:'LC',n:'#232 Queue using Stacks',u:'https://leetcode.com/problems/implement-queue-using-stacks/',d:'easy'},{p:'CC',n:'Chef & Knives',u:'https://www.codechef.com/problems/KNIFEDEN',d:'medium'}]},{title:'Design Patterns',tasks:['Implement Singleton pattern','Strategy pattern for sorting','Factory and Observer patterns'],time:'7:00–8:30 PM',resources:[{n:'Refactoring Guru',u:'https://refactoring.guru/design-patterns/python'},{n:'GFG',u:'https://www.geeksforgeeks.org/python-design-patterns/'},{n:'YouTube',u:'https://youtube.com/results?search_query=python+design+patterns'}],practice:[{p:'LC',n:'#460 LFU Cache',u:'https://leetcode.com/problems/lfu-cache/',d:'hard'},{p:'LC',n:'#588 In-Memory File System',u:'https://leetcode.com/problems/design-in-memory-file-system/',d:'hard'},{p:'GFG',n:'Singleton Pattern',u:'https://www.geeksforgeeks.org/singleton-pattern-in-python-a-complete-guide/',d:'medium'}]}]
+  },
+  DSA:{name:'🧩 DSA',color:'#a855f7',
+    easy:[{title:'Arrays & Basic Problems',tasks:['Find max & min in array','Reverse array in-place','Count even and odd numbers'],time:'8:00–8:45 PM',resources:[{n:'GFG Arrays',u:'https://www.geeksforgeeks.org/array-data-structure/'},{n:'LeetCode Easy',u:'https://leetcode.com/problemset/?difficulty=EASY&topicSlugs=array'},{n:'YouTube',u:'https://youtube.com/results?search_query=array+dsa+beginners'}],practice:[{p:'LC',n:'#53 Maximum Subarray',u:'https://leetcode.com/problems/maximum-subarray/',d:'medium'},{p:'LC',n:'#283 Move Zeroes',u:'https://leetcode.com/problems/move-zeroes/',d:'easy'},{p:'HR',n:'Arrays DS',u:'https://www.hackerrank.com/challenges/arrays-ds/problem',d:'easy'},{p:'CC',n:'Reverse Number',u:'https://www.codechef.com/problems/FLOW007',d:'easy'}]},{title:'Strings & Patterns',tasks:['Check if palindrome','Count vowels & consonants','First non-repeating character'],time:'8:00–8:45 PM',resources:[{n:'GFG Strings',u:'https://www.geeksforgeeks.org/string-data-structure/'},{n:'LeetCode',u:'https://leetcode.com/problemset/?topicSlugs=string&difficulty=EASY'},{n:'YouTube',u:'https://youtube.com/results?search_query=string+problems+dsa'}],practice:[{p:'LC',n:'#125 Valid Palindrome',u:'https://leetcode.com/problems/valid-palindrome/',d:'easy'},{p:'LC',n:'#387 First Unique Char',u:'https://leetcode.com/problems/first-unique-character-in-a-string/',d:'easy'},{p:'HR',n:'Pangrams',u:'https://www.hackerrank.com/challenges/pangrams/problem',d:'easy'},{p:'CC',n:'Enormous Input',u:'https://www.codechef.com/problems/INTEST',d:'easy'}]},{title:'Stacks & Queues',tasks:['Implement stack using array','Simulate a queue','Balanced brackets check'],time:'8:00–8:45 PM',resources:[{n:'GFG Stack',u:'https://www.geeksforgeeks.org/stack-data-structure/'},{n:'GFG Queue',u:'https://www.geeksforgeeks.org/queue-data-structure/'},{n:'YouTube',u:'https://youtube.com/results?search_query=stack+queue+dsa'}],practice:[{p:'LC',n:'#20 Valid Parentheses',u:'https://leetcode.com/problems/valid-parentheses/',d:'easy'},{p:'LC',n:'#232 Queue from Stacks',u:'https://leetcode.com/problems/implement-queue-using-stacks/',d:'easy'},{p:'HR',n:'Max Element Stack',u:'https://www.hackerrank.com/challenges/maximum-element/problem',d:'easy'},{p:'GFG',n:'Stack using Array',u:'https://www.geeksforgeeks.org/problems/implement-stack-using-array/1',d:'easy'}]}],
+    medium:[{title:'Sorting Algorithms',tasks:['Bubble Sort & Insertion Sort','Merge Sort concept','Time complexity analysis'],time:'8:00–9:00 PM',resources:[{n:'GFG Sorting',u:'https://www.geeksforgeeks.org/sorting-algorithms/'},{n:'VisuAlgo',u:'https://visualgo.net/en/sorting'},{n:'YouTube',u:'https://youtube.com/results?search_query=sorting+algorithms'}],practice:[{p:'LC',n:'#912 Sort an Array',u:'https://leetcode.com/problems/sort-an-array/',d:'medium'},{p:'LC',n:'#148 Sort List',u:'https://leetcode.com/problems/sort-list/',d:'medium'},{p:'HR',n:'Sorting Comparator',u:'https://www.hackerrank.com/challenges/ctci-comparator-sorting/problem',d:'medium'},{p:'CC',n:'Turbo Sort',u:'https://www.codechef.com/problems/TSORT',d:'easy'}]},{title:'Linked Lists',tasks:['Singly linked list implementation','Add, delete, traverse nodes','Detect a cycle'],time:'8:00–9:00 PM',resources:[{n:'GFG LinkedList',u:'https://www.geeksforgeeks.org/data-structures/linked-list/'},{n:'LeetCode',u:'https://leetcode.com/problemset/?topicSlugs=linked-list'},{n:'YouTube',u:'https://youtube.com/results?search_query=linked+list+dsa'}],practice:[{p:'LC',n:'#141 Linked List Cycle',u:'https://leetcode.com/problems/linked-list-cycle/',d:'easy'},{p:'LC',n:'#21 Merge Two Sorted',u:'https://leetcode.com/problems/merge-two-sorted-lists/',d:'easy'},{p:'HR',n:'Insert Node at Tail',u:'https://www.hackerrank.com/challenges/insert-a-node-at-the-tail-of-a-linked-list/problem',d:'easy'},{p:'GFG',n:'Delete Middle Node',u:'https://www.geeksforgeeks.org/problems/delete-middle-element-of-a-linked-list/1',d:'medium'}]},{title:'Binary Search',tasks:['Iterative binary search','Binary search on sorted array','2 LeetCode binary search problems'],time:'8:00–9:00 PM',resources:[{n:'GFG',u:'https://www.geeksforgeeks.org/binary-search/'},{n:'LeetCode',u:'https://leetcode.com/problemset/?topicSlugs=binary-search'},{n:'YouTube',u:'https://youtube.com/results?search_query=binary+search+algorithm'}],practice:[{p:'LC',n:'#704 Binary Search',u:'https://leetcode.com/problems/binary-search/',d:'easy'},{p:'LC',n:'#33 Search Rotated Array',u:'https://leetcode.com/problems/search-in-rotated-sorted-array/',d:'medium'},{p:'HR',n:'Ice Cream Parlor',u:'https://www.hackerrank.com/challenges/icecream-parlor/problem',d:'medium'},{p:'CC',n:'Chef and Fruits',u:'https://www.codechef.com/problems/CFRUITS',d:'medium'}]}],
+    hard:[{title:'Trees & BST',tasks:['BST insert & search','Inorder, preorder, postorder traversal','Height and diameter of tree'],time:'8:00–9:30 PM',resources:[{n:'GFG Trees',u:'https://www.geeksforgeeks.org/binary-tree-data-structure/'},{n:'LeetCode Trees',u:'https://leetcode.com/problemset/?topicSlugs=tree'},{n:'YouTube',u:'https://youtube.com/results?search_query=binary+search+tree'}],practice:[{p:'LC',n:'#104 Max Depth BT',u:'https://leetcode.com/problems/maximum-depth-of-binary-tree/',d:'easy'},{p:'LC',n:'#543 Diameter BT',u:'https://leetcode.com/problems/diameter-of-binary-tree/',d:'easy'},{p:'LC',n:'#235 LCA BST',u:'https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/',d:'medium'},{p:'GFG',n:'Level Order Traversal',u:'https://www.geeksforgeeks.org/problems/level-order-traversal/1',d:'easy'}]},{title:'Dynamic Programming',tasks:['Fibonacci with memoization','0/1 Knapsack problem','Longest Common Subsequence'],time:'8:00–9:30 PM',resources:[{n:'GFG DP',u:'https://www.geeksforgeeks.org/dynamic-programming/'},{n:'LeetCode DP',u:'https://leetcode.com/problemset/?topicSlugs=dynamic-programming'},{n:'YouTube',u:'https://youtube.com/results?search_query=dynamic+programming'}],practice:[{p:'LC',n:'#70 Climbing Stairs',u:'https://leetcode.com/problems/climbing-stairs/',d:'easy'},{p:'LC',n:'#322 Coin Change',u:'https://leetcode.com/problems/coin-change/',d:'medium'},{p:'LC',n:'#1143 LCS',u:'https://leetcode.com/problems/longest-common-subsequence/',d:'medium'},{p:'CC',n:'0-1 Knapsack',u:'https://www.codechef.com/problems/KNAPSACK',d:'medium'}]},{title:'Graphs',tasks:['Graph as adjacency list','BFS and DFS','Shortest path problem'],time:'8:00–9:30 PM',resources:[{n:'GFG Graphs',u:'https://www.geeksforgeeks.org/graph-data-structure-and-algorithms/'},{n:'LeetCode',u:'https://leetcode.com/problemset/?topicSlugs=graph'},{n:'YouTube',u:'https://youtube.com/results?search_query=graph+algorithms'}],practice:[{p:'LC',n:'#200 Number of Islands',u:'https://leetcode.com/problems/number-of-islands/',d:'medium'},{p:'LC',n:'#207 Course Schedule',u:'https://leetcode.com/problems/course-schedule/',d:'medium'},{p:'HR',n:'BFS Shortest Reach',u:'https://www.hackerrank.com/challenges/bfsshortreach/problem',d:'medium'},{p:'GFG',n:'Dijkstra Algorithm',u:'https://www.geeksforgeeks.org/problems/implementing-dijkstra-set-1-adjacency-matrix/1',d:'medium'}]}]
+  },
+  WebDev:{name:'🌐 Web Dev',color:'#e44d26',
+    easy:[{title:'HTML Structure',tasks:['Semantic HTML page with header/nav/footer','Headings, paragraphs, links, images','Create a contact form'],time:'7:00–7:45 PM',resources:[{n:'MDN HTML',u:'https://developer.mozilla.org/en-US/docs/Web/HTML'},{n:'W3Schools',u:'https://www.w3schools.com/html/'},{n:'YouTube',u:'https://youtube.com/results?search_query=html+beginners'}],practice:[{p:'HR',n:'HTML Challenge',u:'https://www.hackerrank.com/domains/html',d:'easy'},{p:'GFG',n:'HTML Quiz',u:'https://www.geeksforgeeks.org/html-exercises/',d:'easy'},{p:'LC',n:'Frontend Practice',u:'https://leetcode.com/problemset/?topicSlugs=javascript',d:'easy'}]},{title:'CSS Styling',tasks:['Colors, fonts, spacing','CSS Flexbox layout','Hover effects & transitions'],time:'7:00–7:45 PM',resources:[{n:'MDN CSS',u:'https://developer.mozilla.org/en-US/docs/Web/CSS'},{n:'Flexbox Froggy',u:'https://flexboxfroggy.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=css+flexbox'}],practice:[{p:'GFG',n:'CSS Exercises',u:'https://www.geeksforgeeks.org/css-exercises/',d:'easy'},{p:'HR',n:'CSS Challenge',u:'https://www.hackerrank.com/domains/html?filters%5Bsubdomains%5D%5B%5D=html5-css3',d:'easy'},{p:'LC',n:'#2629 Function Composition',u:'https://leetcode.com/problems/function-composition/',d:'easy'}]},{title:'CSS Grid & Responsive',tasks:['3-column grid layout','Media queries for mobile','Responsive card component'],time:'7:00–7:45 PM',resources:[{n:'Grid Garden',u:'https://cssgridgarden.com/'},{n:'MDN Grid',u:'https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout'},{n:'YouTube',u:'https://youtube.com/results?search_query=css+grid+responsive'}],practice:[{p:'GFG',n:'CSS Grid',u:'https://www.geeksforgeeks.org/css-grid/',d:'easy'},{p:'LC',n:'#2648 Generate Fibonacci',u:'https://leetcode.com/problems/generate-fibonacci-sequence/',d:'easy'},{p:'HR',n:'Attribute Selector',u:'https://www.hackerrank.com/challenges/attribute-selector/problem',d:'easy'}]}],
+    medium:[{title:'JavaScript DOM',tasks:['querySelector elements','Event listeners: click/input/submit','Dynamically create/remove elements'],time:'7:30–8:30 PM',resources:[{n:'MDN DOM',u:'https://developer.mozilla.org/en-US/docs/Web/API/Document_Object_Model'},{n:'JavaScript.info',u:'https://javascript.info/document'},{n:'YouTube',u:'https://youtube.com/results?search_query=javascript+dom'}],practice:[{p:'LC',n:'#2695 Array Wrapper',u:'https://leetcode.com/problems/array-wrapper/',d:'easy'},{p:'LC',n:'#2694 Event Emitter',u:'https://leetcode.com/problems/event-emitter/',d:'medium'},{p:'HR',n:'JS Buttons',u:'https://www.hackerrank.com/challenges/js-html-buttons/problem',d:'medium'}]},{title:'JavaScript ES6+',tasks:['let/const, arrows, template literals','Destructuring arrays & objects','Promises and async/await'],time:'7:30–8:30 PM',resources:[{n:'ES6 Guide',u:'https://www.freecodecamp.org/news/write-less-do-more-with-javascript-es6-5fd4a8e50ee2/'},{n:'JavaScript.info',u:'https://javascript.info/arrow-functions-basics'},{n:'YouTube',u:'https://youtube.com/results?search_query=javascript+es6'}],practice:[{p:'LC',n:'#2626 Array Reduce',u:'https://leetcode.com/problems/array-reduce-transformation/',d:'easy'},{p:'LC',n:'#2637 Promise Time Limit',u:'https://leetcode.com/problems/promise-time-limit/',d:'medium'},{p:'HR',n:'Arrow Functions',u:'https://www.hackerrank.com/challenges/js10-let-and-const/problem',d:'easy'}]},{title:'Fetch API & JSON',tasks:['fetch() to call a public API','Display API data on page','Handle loading state and errors'],time:'7:30–8:30 PM',resources:[{n:'MDN Fetch',u:'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API'},{n:'JSONPlaceholder',u:'https://jsonplaceholder.typicode.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=javascript+fetch+api'}],practice:[{p:'LC',n:'#2636 Promise Pool',u:'https://leetcode.com/problems/promise-pool/',d:'medium'},{p:'LC',n:'#2621 Sleep',u:'https://leetcode.com/problems/sleep/',d:'easy'},{p:'GFG',n:'Fetch API',u:'https://www.geeksforgeeks.org/javascript-fetch-method/',d:'medium'}]}],
+    hard:[{title:'Full Vanilla JS Project',tasks:['Todo App with localStorage','Edit, delete, filter functionality','Fully responsive and polished'],time:'7:00–9:00 PM',resources:[{n:'freeCodeCamp',u:'https://www.freecodecamp.org/'},{n:'Scrimba',u:'https://scrimba.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=vanilla+javascript+project'}],practice:[{p:'LC',n:'#2700 Diff Between Objects',u:'https://leetcode.com/problems/differences-between-two-objects/',d:'medium'},{p:'LC',n:'#2631 Group By',u:'https://leetcode.com/problems/group-by/',d:'medium'},{p:'GFG',n:'Todo App JS',u:'https://www.geeksforgeeks.org/create-a-to-do-list-app-using-html-css-and-javascript/',d:'medium'}]},{title:'Web Performance',tasks:['Minify CSS/JS, optimize images','Browser rendering pipeline','ARIA accessibility attributes'],time:'7:00–9:00 PM',resources:[{n:'web.dev',u:'https://web.dev/performance/'},{n:'MDN Accessibility',u:'https://developer.mozilla.org/en-US/docs/Web/Accessibility'},{n:'YouTube',u:'https://youtube.com/results?search_query=web+performance+optimization'}],practice:[{p:'LC',n:'#2724 Sort By',u:'https://leetcode.com/problems/sort-by/',d:'easy'},{p:'GFG',n:'Web Performance',u:'https://www.geeksforgeeks.org/web-development/',d:'medium'},{p:'HR',n:'JS Performance',u:'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript',d:'medium'}]},{title:'Web Security',tasks:['XSS, CSRF vulnerabilities','Sanitize user input','HTTPS and Content Security Policy'],time:'7:00–9:00 PM',resources:[{n:'OWASP Top 10',u:'https://owasp.org/www-project-top-ten/'},{n:'MDN Security',u:'https://developer.mozilla.org/en-US/docs/Web/Security'},{n:'YouTube',u:'https://youtube.com/results?search_query=web+security+beginners'}],practice:[{p:'GFG',n:'XSS Prevention',u:'https://www.geeksforgeeks.org/what-is-cross-site-scripting-xss/',d:'medium'},{p:'HR',n:'Security Challenge',u:'https://www.hackerrank.com/domains/security',d:'hard'},{p:'LC',n:'#271 Encode/Decode',u:'https://leetcode.com/problems/encode-and-decode-strings/',d:'medium'}]}]
+  },
+  ML:{name:'🤖 ML',color:'#ff6584',
+    easy:[{title:'ML Concepts',tasks:['Supervised vs Unsupervised','Regression vs Classification','Install scikit-learn, explore datasets'],time:'8:30–9:15 PM',resources:[{n:'Kaggle Learn',u:'https://www.kaggle.com/learn'},{n:'Scikit-learn',u:'https://scikit-learn.org/stable/getting_started.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=machine+learning+beginners'}],practice:[{p:'LC',n:'#2418 Sort the People',u:'https://leetcode.com/problems/sort-the-people/',d:'easy'},{p:'HR',n:'Mean Median Mode',u:'https://www.hackerrank.com/challenges/s10-basic-statistics/problem',d:'easy'},{p:'GFG',n:'ML Quiz',u:'https://www.geeksforgeeks.org/machine-learning/',d:'easy'}]},{title:'Data with Pandas',tasks:['Load CSV with pandas','head(), info(), describe()','Handle missing values'],time:'8:30–9:15 PM',resources:[{n:'Pandas Docs',u:'https://pandas.pydata.org/docs/getting_started/'},{n:'Kaggle Pandas',u:'https://www.kaggle.com/learn/pandas'},{n:'YouTube',u:'https://youtube.com/results?search_query=pandas+beginners'}],practice:[{p:'HR',n:'Numpy Pandas',u:'https://www.hackerrank.com/domains/python?filters%5Bsubdomains%5D%5B%5D=numpy',d:'easy'},{p:'GFG',n:'Pandas Exercises',u:'https://www.geeksforgeeks.org/pandas-exercises-practice-questions-and-solutions/',d:'easy'},{p:'LC',n:'#2022 Convert 1D to 2D',u:'https://leetcode.com/problems/convert-1d-array-into-2d-array/',d:'easy'}]},{title:'Data Visualization',tasks:['Matplotlib: line, bar, scatter','Seaborn heatmaps','Visualize feature distributions'],time:'8:30–9:15 PM',resources:[{n:'Matplotlib',u:'https://matplotlib.org/stable/tutorials/index.html'},{n:'Seaborn',u:'https://seaborn.pydata.org/tutorial.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=matplotlib+seaborn'}],practice:[{p:'HR',n:'Mean Median Mode',u:'https://www.hackerrank.com/challenges/s10-mean-median-and-mode/problem',d:'easy'},{p:'GFG',n:'Data Visualization',u:'https://www.geeksforgeeks.org/data-visualization-using-matplotlib/',d:'easy'},{p:'LC',n:'#1464 Max Product',u:'https://leetcode.com/problems/maximum-product-of-two-elements-in-an-array/',d:'easy'}]}],
+    medium:[{title:'Linear & Logistic Regression',tasks:['Train a linear regression model','Evaluate with MAE, RMSE, R²','Logistic regression classification'],time:'8:30–9:30 PM',resources:[{n:'Scikit-learn',u:'https://scikit-learn.org/stable/supervised_learning.html'},{n:'Kaggle',u:'https://www.kaggle.com/learn/intro-to-machine-learning'},{n:'YouTube',u:'https://youtube.com/results?search_query=linear+logistic+regression'}],practice:[{p:'HR',n:'Linear Regression',u:'https://www.hackerrank.com/challenges/s10-least-squares-regression-line/problem',d:'medium'},{p:'GFG',n:'Linear Regression',u:'https://www.geeksforgeeks.org/ml-linear-regression/',d:'medium'},{p:'LC',n:'#1480 Running Sum',u:'https://leetcode.com/problems/running-sum-of-1d-array/',d:'easy'}]},{title:'Decision Trees & Random Forest',tasks:['Train Decision Tree classifier','Visualize tree structure','Compare with Random Forest'],time:'8:30–9:30 PM',resources:[{n:'Scikit-learn Trees',u:'https://scikit-learn.org/stable/modules/tree.html'},{n:'GFG',u:'https://www.geeksforgeeks.org/decision-tree/'},{n:'YouTube',u:'https://youtube.com/results?search_query=decision+tree+random+forest'}],practice:[{p:'GFG',n:'Decision Tree',u:'https://www.geeksforgeeks.org/decision-tree/',d:'medium'},{p:'HR',n:'Statistics Day 5',u:'https://www.hackerrank.com/challenges/s10-poisson-distribution-1/problem',d:'medium'},{p:'LC',n:'#894 All Full BT',u:'https://leetcode.com/problems/all-possible-full-binary-trees/',d:'medium'}]},{title:'Model Evaluation',tasks:['Train/test split & cross-validation','Confusion matrix, precision, recall','Detect overfitting'],time:'8:30–9:30 PM',resources:[{n:'Scikit-learn Metrics',u:'https://scikit-learn.org/stable/modules/model_evaluation.html'},{n:'Kaggle',u:'https://www.kaggle.com/learn/intermediate-machine-learning'},{n:'YouTube',u:'https://youtube.com/results?search_query=model+evaluation+ml'}],practice:[{p:'HR',n:'Central Limit Theorem',u:'https://www.hackerrank.com/challenges/s10-the-central-limit-theorem-1/problem',d:'medium'},{p:'GFG',n:'Confusion Matrix',u:'https://www.geeksforgeeks.org/confusion-matrix-machine-learning/',d:'medium'},{p:'LC',n:'#169 Majority Element',u:'https://leetcode.com/problems/majority-element/',d:'easy'}]}],
+    hard:[{title:'Neural Networks',tasks:['Dense neural network with Keras','Train on MNIST dataset','Add dropout regularization'],time:'8:00–9:30 PM',resources:[{n:'Keras Docs',u:'https://keras.io/getting_started/'},{n:'TensorFlow',u:'https://www.tensorflow.org/tutorials'},{n:'YouTube',u:'https://youtube.com/results?search_query=keras+neural+network'}],practice:[{p:'GFG',n:'ANN from Scratch',u:'https://www.geeksforgeeks.org/implementing-ann-training-process-in-python/',d:'hard'},{p:'LC',n:'#191 Number of 1 Bits',u:'https://leetcode.com/problems/number-of-1-bits/',d:'easy'},{p:'HR',n:'ML Challenges',u:'https://www.hackerrank.com/domains/ai?filters%5Bsubdomains%5D%5B%5D=machine-learning',d:'hard'}]},{title:'NLP Basics',tasks:['Tokenize text with NLTK','TF-IDF for text features','Simple sentiment classifier'],time:'8:00–9:30 PM',resources:[{n:'NLTK',u:'https://www.nltk.org/book/'},{n:'Scikit-learn NLP',u:'https://scikit-learn.org/stable/tutorial/text_analytics/working_with_text_data.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=nlp+beginners+python'}],practice:[{p:'HR',n:'NLP Challenges',u:'https://www.hackerrank.com/domains/ai?filters%5Bsubdomains%5D%5B%5D=nlp',d:'hard'},{p:'GFG',n:'Bag of Words',u:'https://www.geeksforgeeks.org/bag-of-words-bow-model-in-nlp/',d:'medium'},{p:'LC',n:'#49 Group Anagrams',u:'https://leetcode.com/problems/group-anagrams/',d:'medium'}]},{title:'Kaggle End-to-End',tasks:['Pick a Kaggle competition','Full pipeline: EDA → model → submit','Write a project report'],time:'8:00–9:30 PM',resources:[{n:'Kaggle',u:'https://www.kaggle.com/competitions'},{n:'Kaggle Notebooks',u:'https://www.kaggle.com/code'},{n:'YouTube',u:'https://youtube.com/results?search_query=kaggle+ml+end+to+end'}],practice:[{p:'GFG',n:'Titanic Challenge',u:'https://www.geeksforgeeks.org/ml-kaggle-titanic-challenge/',d:'medium'},{p:'LC',n:'#2643 Row Max Ones',u:'https://leetcode.com/problems/row-with-maximum-ones/',d:'easy'},{p:'HR',n:'AI Bot Problems',u:'https://www.hackerrank.com/domains/ai',d:'hard'}]}]
+  },
+  React:{name:'⚛️ React',color:'#61dafb',
+    easy:[{title:'React Basics',tasks:['Create React app','Understand JSX','First functional component'],time:'7:30–8:15 PM',resources:[{n:'React Docs',u:'https://react.dev/learn'},{n:'freeCodeCamp',u:'https://www.freecodecamp.org/learn/front-end-development-libraries/'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+beginners'}],practice:[{p:'LC',n:'#2629 Function Composition',u:'https://leetcode.com/problems/function-composition/',d:'easy'},{p:'LC',n:'#2667 Hello World',u:'https://leetcode.com/problems/create-hello-world-function/',d:'easy'},{p:'GFG',n:'React Basics',u:'https://www.geeksforgeeks.org/reactjs-tutorial/',d:'easy'}]},{title:'Props & State',tasks:['Pass props between components','useState hook','Build a counter'],time:'7:30–8:15 PM',resources:[{n:'React Props',u:'https://react.dev/learn/passing-props-to-a-component'},{n:'useState',u:'https://react.dev/reference/react/useState'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+props+state'}],practice:[{p:'LC',n:'#2635 Apply Transform',u:'https://leetcode.com/problems/apply-transform-over-each-element-in-array/',d:'easy'},{p:'LC',n:'#2634 Filter Elements',u:'https://leetcode.com/problems/filter-elements-from-array/',d:'easy'},{p:'HR',n:'JS Closures',u:'https://www.hackerrank.com/challenges/js10-closure/problem',d:'easy'}]},{title:'Lists & Conditional Rendering',tasks:['Render list with .map()','Conditional rendering','Keys in list items'],time:'7:30–8:15 PM',resources:[{n:'React Lists',u:'https://react.dev/learn/rendering-lists'},{n:'Conditional',u:'https://react.dev/learn/conditional-rendering'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+lists+conditional'}],practice:[{p:'LC',n:'#2626 Array Reduce',u:'https://leetcode.com/problems/array-reduce-transformation/',d:'easy'},{p:'LC',n:'#2724 Sort By',u:'https://leetcode.com/problems/sort-by/',d:'easy'},{p:'GFG',n:'React Lists',u:'https://www.geeksforgeeks.org/reactjs-lists/',d:'easy'}]}],
+    medium:[{title:'useEffect & API Calls',tasks:['Fetch data in useEffect','Loading and error states','Display data dynamically'],time:'7:30–8:30 PM',resources:[{n:'useEffect',u:'https://react.dev/reference/react/useEffect'},{n:'React Fetch',u:'https://www.freecodecamp.org/news/fetch-data-react-hooks/'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+useeffect+fetch'}],practice:[{p:'LC',n:'#2637 Promise Time Limit',u:'https://leetcode.com/problems/promise-time-limit/',d:'medium'},{p:'LC',n:'#2636 Promise Pool',u:'https://leetcode.com/problems/promise-pool/',d:'medium'},{p:'GFG',n:'useEffect Hook',u:'https://www.geeksforgeeks.org/reactjs-useeffect-hook/',d:'medium'}]},{title:'React Router',tasks:['React Router v6 setup','Multiple pages/routes','Navigation with Link'],time:'7:30–8:30 PM',resources:[{n:'React Router',u:'https://reactrouter.com/en/main/start/tutorial'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+router+v6'}],practice:[{p:'GFG',n:'React Router',u:'https://www.geeksforgeeks.org/reactjs-router/',d:'medium'},{p:'LC',n:'#2694 Event Emitter',u:'https://leetcode.com/problems/event-emitter/',d:'medium'},{p:'HR',n:'JS Inheritance',u:'https://www.hackerrank.com/challenges/js10-inheritance/problem',d:'medium'}]},{title:'Context & useReducer',tasks:['Global context','useReducer for complex state','Avoid prop drilling'],time:'7:30–8:30 PM',resources:[{n:'Context API',u:'https://react.dev/reference/react/createContext'},{n:'useReducer',u:'https://react.dev/reference/react/useReducer'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+context+usereducer'}],practice:[{p:'LC',n:'#2700 Diff Objects',u:'https://leetcode.com/problems/differences-between-two-objects/',d:'medium'},{p:'GFG',n:'Context API',u:'https://www.geeksforgeeks.org/reactjs-context/',d:'medium'},{p:'LC',n:'#2693 Call with Context',u:'https://leetcode.com/problems/call-function-with-custom-context/',d:'medium'}]}],
+    hard:[{title:'Performance Optimization',tasks:['useMemo & useCallback','React.memo to prevent re-renders','Profile with React DevTools'],time:'7:00–8:30 PM',resources:[{n:'React Performance',u:'https://react.dev/learn/render-and-commit'},{n:'useMemo',u:'https://react.dev/reference/react/useMemo'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+performance+optimization'}],practice:[{p:'LC',n:'#2622 Cache Time Limit',u:'https://leetcode.com/problems/cache-with-time-limit/',d:'medium'},{p:'LC',n:'#2631 Group By',u:'https://leetcode.com/problems/group-by/',d:'medium'},{p:'GFG',n:'useMemo vs useCallback',u:'https://www.geeksforgeeks.org/react-usememo-hook/',d:'hard'}]},{title:'Custom Hooks & Testing',tasks:['Build 2 custom hooks','React Testing Library','Test async components'],time:'7:00–8:30 PM',resources:[{n:'Custom Hooks',u:'https://react.dev/learn/reusing-logic-with-custom-hooks'},{n:'Testing Library',u:'https://testing-library.com/docs/react-testing-library/intro/'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+custom+hooks+testing'}],practice:[{p:'LC',n:'#2695 Array Wrapper',u:'https://leetcode.com/problems/array-wrapper/',d:'easy'},{p:'GFG',n:'Custom Hooks',u:'https://www.geeksforgeeks.org/reactjs-custom-hooks/',d:'medium'},{p:'HR',n:'JS Async',u:'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript',d:'hard'}]},{title:'Full React Project',tasks:['Complete CRUD app','Integrate REST API','Deploy to Vercel/Netlify'],time:'7:00–9:00 PM',resources:[{n:'Vercel',u:'https://vercel.com/'},{n:'Netlify',u:'https://netlify.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=react+full+project+deploy'}],practice:[{p:'GFG',n:'React CRUD App',u:'https://www.geeksforgeeks.org/how-to-build-a-react-crud-app/',d:'hard'},{p:'LC',n:'#2632 Sort Array',u:'https://leetcode.com/problems/find-if-array-can-be-sorted/',d:'medium'},{p:'HR',n:'React Challenge',u:'https://www.hackerrank.com/domains/react',d:'hard'}]}]
+  },
+  NodeJS:{name:'🟢 Node.js',color:'#68a063',
+    easy:[{title:'Node.js Intro',tasks:['Run JS with Node.js','fs module read/write','Simple HTTP server'],time:'8:00–8:45 PM',resources:[{n:'Node Docs',u:'https://nodejs.org/en/learn/getting-started/introduction-to-nodejs'},{n:'W3Schools',u:'https://www.w3schools.com/nodejs/'},{n:'YouTube',u:'https://youtube.com/results?search_query=nodejs+beginners'}],practice:[{p:'HR',n:'Node.js Challenges',u:'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript',d:'easy'},{p:'LC',n:'#2667 Hello World',u:'https://leetcode.com/problems/create-hello-world-function/',d:'easy'},{p:'GFG',n:'Node.js Quiz',u:'https://www.geeksforgeeks.org/nodejs-quiz/',d:'easy'}]},{title:'npm & Modules',tasks:['package.json with npm init','Install and use express','Create your own module'],time:'8:00–8:45 PM',resources:[{n:'npm Docs',u:'https://docs.npmjs.com/'},{n:'Node Modules',u:'https://nodejs.org/en/learn/modules/how-to-use-commonjs-modules-in-nodejs'},{n:'YouTube',u:'https://youtube.com/results?search_query=npm+node+modules'}],practice:[{p:'LC',n:'#2648 Generate Fibonacci',u:'https://leetcode.com/problems/generate-fibonacci-sequence/',d:'easy'},{p:'GFG',n:'npm Package Guide',u:'https://www.geeksforgeeks.org/node-js-npm-node-package-manager/',d:'easy'},{p:'HR',n:'JS Modules',u:'https://www.hackerrank.com/challenges/js10-create-a-rectangle-object/problem',d:'easy'}]}],
+    medium:[{title:'Express REST API',tasks:['GET and POST endpoints','Middleware: json(), cors','JSON responses'],time:'8:00–9:00 PM',resources:[{n:'Express Docs',u:'https://expressjs.com/en/starter/hello-world.html'},{n:'REST Tutorial',u:'https://www.restapitutorial.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=express+rest+api'}],practice:[{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'},{p:'GFG',n:'REST API',u:'https://www.geeksforgeeks.org/rest-api-introduction/',d:'medium'},{p:'HR',n:'REST API',u:'https://www.hackerrank.com/rest/contests/default/challenges',d:'medium'}]},{title:'Async & Promises',tasks:['Callbacks to Promises','async/await in route handlers','Error handling try/catch'],time:'8:00–9:00 PM',resources:[{n:'Node Async',u:'https://nodejs.org/en/learn/asynchronous-work/asynchronous-flow-control'},{n:'YouTube',u:'https://youtube.com/results?search_query=nodejs+async+await'}],practice:[{p:'LC',n:'#2637 Promise Time Limit',u:'https://leetcode.com/problems/promise-time-limit/',d:'medium'},{p:'LC',n:'#2636 Promise Pool',u:'https://leetcode.com/problems/promise-pool/',d:'medium'},{p:'GFG',n:'Async/Await',u:'https://www.geeksforgeeks.org/async-await-function-in-javascript/',d:'medium'}]}],
+    hard:[{title:'Auth & JWT',tasks:['JWT authentication','Hash passwords with bcrypt','Protect routes with middleware'],time:'7:30–9:00 PM',resources:[{n:'JWT.io',u:'https://jwt.io/'},{n:'bcrypt npm',u:'https://www.npmjs.com/package/bcrypt'},{n:'YouTube',u:'https://youtube.com/results?search_query=nodejs+jwt+auth'}],practice:[{p:'LC',n:'#271 Encode/Decode',u:'https://leetcode.com/problems/encode-and-decode-strings/',d:'medium'},{p:'GFG',n:'JWT Auth',u:'https://www.geeksforgeeks.org/jwt-authentication-with-node-js/',d:'hard'},{p:'HR',n:'REST API Security',u:'https://www.hackerrank.com/domains/rest-api',d:'hard'}]},{title:'MongoDB + Mongoose',tasks:['Connect to MongoDB Atlas','Mongoose schema and model','CRUD with Mongoose'],time:'7:30–9:00 PM',resources:[{n:'Mongoose Docs',u:'https://mongoosejs.com/docs/guide.html'},{n:'MongoDB Atlas',u:'https://www.mongodb.com/atlas'},{n:'YouTube',u:'https://youtube.com/results?search_query=nodejs+mongodb+mongoose'}],practice:[{p:'GFG',n:'MongoDB CRUD',u:'https://www.geeksforgeeks.org/mongoose-module-introduction/',d:'medium'},{p:'LC',n:'#1757 Low Fat Products',u:'https://leetcode.com/problems/recyclable-and-low-fat-products/',d:'easy'},{p:'HR',n:'Database Challenges',u:'https://www.hackerrank.com/domains/databases',d:'medium'}]}]
+  },
+  SQL:{name:'🗄️ SQL',color:'#f0a500',
+    easy:[{title:'SQL Basics',tasks:['CREATE TABLE with data types','INSERT and SELECT rows','Filter with WHERE clause'],time:'7:00–7:45 PM',resources:[{n:'SQLZoo',u:'https://sqlzoo.net/'},{n:'W3Schools SQL',u:'https://www.w3schools.com/sql/'},{n:'YouTube',u:'https://youtube.com/results?search_query=sql+beginners'}],practice:[{p:'LC',n:'#1757 Recyclable Products',u:'https://leetcode.com/problems/recyclable-and-low-fat-products/',d:'easy'},{p:'LC',n:'#584 Customer Referee',u:'https://leetcode.com/problems/find-customer-referee/',d:'easy'},{p:'HR',n:'SQL Select All',u:'https://www.hackerrank.com/challenges/select-all-sql/problem',d:'easy'},{p:'CC',n:'SQL Challenges',u:'https://www.codechef.com/practice/sql',d:'easy'}]}],
+    medium:[{title:'Joins & Aggregation',tasks:['INNER JOIN two tables','GROUP BY with COUNT/SUM/AVG','HAVING to filter groups'],time:'7:00–8:00 PM',resources:[{n:'SQL Joins Visual',u:'https://www.codeproject.com/Articles/33052/Visual-Representation-of-SQL-Joins'},{n:'Mode Analytics',u:'https://mode.com/sql-tutorial/'},{n:'YouTube',u:'https://youtube.com/results?search_query=sql+joins+aggregation'}],practice:[{p:'LC',n:'#1378 Replace Employee ID',u:'https://leetcode.com/problems/replace-employee-id-with-the-unique-identifier/',d:'easy'},{p:'LC',n:'#1068 Product Sales',u:'https://leetcode.com/problems/product-sales-analysis-i/',d:'easy'},{p:'HR',n:'Average Population',u:'https://www.hackerrank.com/challenges/average-population/problem',d:'easy'},{p:'LC',n:'#1193 Monthly Transactions',u:'https://leetcode.com/problems/monthly-transactions-i/',d:'medium'}]}],
+    hard:[{title:'Indexing & Optimization',tasks:['Create indexes on queried columns','EXPLAIN to analyze query','Optimize a slow query'],time:'7:00–8:30 PM',resources:[{n:'Use The Index Luke',u:'https://use-the-index-luke.com/'},{n:'PostgreSQL Docs',u:'https://www.postgresql.org/docs/'},{n:'YouTube',u:'https://youtube.com/results?search_query=sql+indexing+optimization'}],practice:[{p:'LC',n:'#185 Top Three Salaries',u:'https://leetcode.com/problems/department-top-three-salaries/',d:'hard'},{p:'LC',n:'#601 Stadium Traffic',u:'https://leetcode.com/problems/human-traffic-of-stadium/',d:'hard'},{p:'HR',n:'SQL Interviews',u:'https://www.hackerrank.com/challenges/interviews/problem',d:'hard'},{p:'GFG',n:'SQL Optimization',u:'https://www.geeksforgeeks.org/sql-query-optimization/',d:'hard'}]}]
+  },
+  TypeScript:{name:'🔷 TypeScript',color:'#3178c6',
+    easy:[{title:'TypeScript Basics',tasks:['Types: string, number, boolean, any','Interfaces and type aliases','Compile TS to JS with tsc'],time:'7:00–7:45 PM',resources:[{n:'TS Docs',u:'https://www.typescriptlang.org/docs/'},{n:'W3Schools TS',u:'https://www.w3schools.com/typescript/'},{n:'YouTube',u:'https://youtube.com/results?search_query=typescript+beginners'}],practice:[{p:'LC',n:'#2667 Hello World',u:'https://leetcode.com/problems/create-hello-world-function/',d:'easy'},{p:'GFG',n:'TypeScript Quiz',u:'https://www.geeksforgeeks.org/typescript-tutorial/',d:'easy'},{p:'HR',n:'JS Basics',u:'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript',d:'easy'}]}],
+    medium:[{title:'Generics & Utility Types',tasks:['Generic functions and interfaces','Partial, Required, Pick, Omit','Type narrowing and guards'],time:'7:00–8:00 PM',resources:[{n:'TS Generics',u:'https://www.typescriptlang.org/docs/handbook/2/generics.html'},{n:'Utility Types',u:'https://www.typescriptlang.org/docs/handbook/utility-types.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=typescript+generics+utility+types'}],practice:[{p:'LC',n:'#2695 Array Wrapper',u:'https://leetcode.com/problems/array-wrapper/',d:'easy'},{p:'LC',n:'#2700 Diff Objects',u:'https://leetcode.com/problems/differences-between-two-objects/',d:'medium'},{p:'GFG',n:'TS Advanced',u:'https://www.geeksforgeeks.org/typescript-advanced-types/',d:'medium'}]}],
+    hard:[{title:'TypeScript with React/Node',tasks:['Typed React components & hooks','TypeScript in Express API','Strict mode best practices'],time:'7:00–8:30 PM',resources:[{n:'TS with React',u:'https://react.dev/learn/typescript'},{n:'TS Node',u:'https://www.typescriptlang.org/docs/handbook/integrating-with-build-tools.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=typescript+react+node'}],practice:[{p:'LC',n:'#2637 Promise Time Limit',u:'https://leetcode.com/problems/promise-time-limit/',d:'medium'},{p:'GFG',n:'TS Design Patterns',u:'https://www.geeksforgeeks.org/typescript-design-patterns/',d:'hard'},{p:'HR',n:'Advanced JS',u:'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript',d:'hard'}]}]
+  },
+  Go:{name:'🐹 Go',color:'#00add8',
+    easy:[{title:'Go Basics',tasks:['Variables, types, fmt.Println','For loops, if/else','Functions and multiple return values'],time:'7:00–7:45 PM',resources:[{n:'Go Tour',u:'https://go.dev/tour/welcome/1'},{n:'Go Docs',u:'https://go.dev/doc/'},{n:'YouTube',u:'https://youtube.com/results?search_query=golang+beginners'}],practice:[{p:'LC',n:'#1 Two Sum',u:'https://leetcode.com/problems/two-sum/',d:'easy'},{p:'GFG',n:'Go Quiz',u:'https://www.geeksforgeeks.org/golang-tutorial-learn-go-programming-language/',d:'easy'},{p:'HR',n:'Hello World',u:'https://www.hackerrank.com/challenges/hello-world-n/problem',d:'easy'}]}],
+    medium:[{title:'Structs, Interfaces & Goroutines',tasks:['Structs with methods','Interfaces for polymorphism','Basic goroutines and channels'],time:'7:00–8:00 PM',resources:[{n:'Go Interfaces',u:'https://go.dev/tour/methods/9'},{n:'Goroutines',u:'https://go.dev/tour/concurrency/1'},{n:'YouTube',u:'https://youtube.com/results?search_query=golang+structs+goroutines'}],practice:[{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'},{p:'GFG',n:'Go Goroutines',u:'https://www.geeksforgeeks.org/goroutines-concurrency-in-golang/',d:'medium'},{p:'LC',n:'#200 Number of Islands',u:'https://leetcode.com/problems/number-of-islands/',d:'medium'}]}],
+    hard:[{title:'Go REST API',tasks:['Build REST API with net/http','JSON encoding/decoding','Error handling patterns'],time:'7:00–8:30 PM',resources:[{n:'Go net/http',u:'https://pkg.go.dev/net/http'},{n:'Go by Example',u:'https://gobyexample.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=golang+rest+api'}],practice:[{p:'LC',n:'#295 Median Stream',u:'https://leetcode.com/problems/find-median-from-data-stream/',d:'hard'},{p:'GFG',n:'Go REST API',u:'https://www.geeksforgeeks.org/how-to-create-a-simple-rest-api-in-golang/',d:'hard'},{p:'LC',n:'#460 LFU Cache',u:'https://leetcode.com/problems/lfu-cache/',d:'hard'}]}]
+  },
+  Kotlin:{name:'🟣 Kotlin',color:'#7f52ff',
+    easy:[{title:'Kotlin Basics',tasks:['Variables: val vs var','Functions with default parameters','String templates'],time:'7:00–7:45 PM',resources:[{n:'Kotlin Docs',u:'https://kotlinlang.org/docs/getting-started.html'},{n:'Kotlin by JetBrains',u:'https://play.kotlinlang.org/'},{n:'YouTube',u:'https://youtube.com/results?search_query=kotlin+beginners'}],practice:[{p:'LC',n:'#9 Palindrome Number',u:'https://leetcode.com/problems/palindrome-number/',d:'easy'},{p:'GFG',n:'Kotlin Quiz',u:'https://www.geeksforgeeks.org/kotlin-programming-language/',d:'easy'},{p:'HR',n:'Java Easy (Kotlin)',u:'https://www.hackerrank.com/domains/java?filters%5Bsubdomains%5D%5B%5D=java-introduction',d:'easy'}]}],
+    medium:[{title:'OOP & Data Classes',tasks:['Data classes, sealed classes','Null safety & Elvis operator','Extension functions'],time:'7:00–8:00 PM',resources:[{n:'Kotlin OOP',u:'https://kotlinlang.org/docs/classes.html'},{n:'Null Safety',u:'https://kotlinlang.org/docs/null-safety.html'},{n:'YouTube',u:'https://youtube.com/results?search_query=kotlin+oop+data+classes'}],practice:[{p:'LC',n:'#155 Min Stack',u:'https://leetcode.com/problems/min-stack/',d:'medium'},{p:'GFG',n:'Kotlin Data Classes',u:'https://www.geeksforgeeks.org/kotlin-data-classes/',d:'medium'},{p:'LC',n:'#49 Group Anagrams',u:'https://leetcode.com/problems/group-anagrams/',d:'medium'}]}],
+    hard:[{title:'Coroutines & Android',tasks:['Coroutines with suspend functions','Flow for reactive streams','Basic Android Activity/Fragment'],time:'7:00–8:30 PM',resources:[{n:'Kotlin Coroutines',u:'https://kotlinlang.org/docs/coroutines-guide.html'},{n:'Android Basics',u:'https://developer.android.com/courses/android-basics-compose/course'},{n:'YouTube',u:'https://youtube.com/results?search_query=kotlin+coroutines+android'}],practice:[{p:'LC',n:'#1115 Print FooBar',u:'https://leetcode.com/problems/print-foobar-alternately/',d:'medium'},{p:'GFG',n:'Kotlin Coroutines',u:'https://www.geeksforgeeks.org/kotlin-coroutines-on-android/',d:'hard'},{p:'LC',n:'#207 Course Schedule',u:'https://leetcode.com/problems/course-schedule/',d:'medium'}]}]
+  },
+  GraphQL:{name:'🔺 GraphQL',color:'#e535ab',
+    easy:[{title:'GraphQL Fundamentals',tasks:['Schema: types, queries, mutations','Set up Apollo Server','First GraphQL query'],time:'7:00–7:45 PM',resources:[{n:'GraphQL Docs',u:'https://graphql.org/learn/'},{n:'Apollo Docs',u:'https://www.apollographql.com/docs/'},{n:'YouTube',u:'https://youtube.com/results?search_query=graphql+beginners'}],practice:[{p:'GFG',n:'GraphQL Quiz',u:'https://www.geeksforgeeks.org/graphql-tutorial/',d:'easy'},{p:'LC',n:'#2667 Hello World',u:'https://leetcode.com/problems/create-hello-world-function/',d:'easy'},{p:'HR',n:'REST API Basics',u:'https://www.hackerrank.com/domains/rest-api',d:'easy'}]}],
+    medium:[{title:'Resolvers & Relations',tasks:['Write nested resolvers','Connect to a database','Pagination with GraphQL'],time:'7:00–8:00 PM',resources:[{n:'GraphQL Tutorial',u:'https://www.howtographql.com/'},{n:'Apollo Client',u:'https://www.apollographql.com/docs/react/'},{n:'YouTube',u:'https://youtube.com/results?search_query=graphql+resolvers+database'}],practice:[{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'},{p:'GFG',n:'GraphQL vs REST',u:'https://www.geeksforgeeks.org/graphql-vs-rest-apis/',d:'medium'},{p:'LC',n:'#2636 Promise Pool',u:'https://leetcode.com/problems/promise-pool/',d:'medium'}]}],
+    hard:[{title:'GraphQL with React',tasks:['Apollo Client in React app','useQuery and useMutation hooks','Auth with GraphQL'],time:'7:00–8:30 PM',resources:[{n:'Apollo React',u:'https://www.apollographql.com/docs/react/get-started/'},{n:'YouTube',u:'https://youtube.com/results?search_query=graphql+apollo+react'}],practice:[{p:'GFG',n:'GraphQL Advanced',u:'https://www.geeksforgeeks.org/graphql-tutorial/',d:'hard'},{p:'LC',n:'#460 LFU Cache',u:'https://leetcode.com/problems/lfu-cache/',d:'hard'},{p:'LC',n:'#297 Serialize BT',u:'https://leetcode.com/problems/serialize-and-deserialize-binary-tree/',d:'hard'}]}]
+  },
+  Git:{name:'🔧 Git/DevOps',color:'#f05032',
+    easy:[{title:'Git Fundamentals',tasks:['git init, add, commit workflow','Create and switch branches','git log to view history'],time:'9:00–9:45 PM',resources:[{n:'Git Docs',u:'https://git-scm.com/doc'},{n:'GitHub Guides',u:'https://guides.github.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=git+beginners'}],practice:[{p:'GFG',n:'Git Quiz',u:'https://www.geeksforgeeks.org/git-quiz/',d:'easy'},{p:'HR',n:'Linux Shell',u:'https://www.hackerrank.com/domains/shell',d:'easy'},{p:'LC',n:'#412 Fizz Buzz',u:'https://leetcode.com/problems/fizz-buzz/',d:'easy'}]}],
+    medium:[{title:'GitHub Collaboration',tasks:['Push to GitHub remote','Create a Pull Request','Resolve a merge conflict'],time:'9:00–9:45 PM',resources:[{n:'GitHub Docs',u:'https://docs.github.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=github+pull+request'}],practice:[{p:'GFG',n:'Git Branching',u:'https://www.geeksforgeeks.org/introduction-to-git-branch/',d:'medium'},{p:'HR',n:'Bash Scripting',u:'https://www.hackerrank.com/challenges/bash-tutorials---looping-with-numbers/problem',d:'medium'},{p:'LC',n:'#1002 Common Characters',u:'https://leetcode.com/problems/find-common-characters/',d:'easy'}]}],
+    hard:[{title:'CI/CD with GitHub Actions',tasks:['Create .github/workflows/ci.yml','Auto-run tests on push','Deploy on merge'],time:'9:00–10:00 PM',resources:[{n:'GitHub Actions',u:'https://docs.github.com/en/actions'},{n:'YouTube',u:'https://youtube.com/results?search_query=github+actions+cicd'}],practice:[{p:'GFG',n:'DevOps Interview',u:'https://www.geeksforgeeks.org/devops-interview-questions/',d:'hard'},{p:'HR',n:'Linux Advanced',u:'https://www.hackerrank.com/challenges/bash-tutorials---arrays-in-bash/problem',d:'hard'},{p:'LC',n:'#127 Word Ladder',u:'https://leetcode.com/problems/word-ladder/',d:'hard'}]}]
+  },
+  Cloud:{name:'☁️ Cloud/AWS',color:'#ff9900',
+    easy:[{title:'Cloud Concepts',tasks:['IaaS, PaaS, SaaS','Create a free AWS account','Explore EC2 and S3'],time:'8:00–8:45 PM',resources:[{n:'AWS Getting Started',u:'https://aws.amazon.com/getting-started/'},{n:'Cloud Fundamentals',u:'https://azure.microsoft.com/en-us/overview/cloud-computing/'},{n:'YouTube',u:'https://youtube.com/results?search_query=cloud+computing+beginners'}],practice:[{p:'GFG',n:'Cloud Quiz',u:'https://www.geeksforgeeks.org/cloud-computing/',d:'easy'},{p:'HR',n:'Linux Shell',u:'https://www.hackerrank.com/domains/shell',d:'easy'},{p:'LC',n:'#771 Jewels & Stones',u:'https://leetcode.com/problems/jewels-and-stones/',d:'easy'}]}],
+    medium:[{title:'S3 & EC2 Hands-on',tasks:['Upload files to S3 bucket','Launch an EC2 instance','SSH and install nginx'],time:'8:00–9:00 PM',resources:[{n:'AWS S3',u:'https://docs.aws.amazon.com/s3/'},{n:'AWS EC2',u:'https://docs.aws.amazon.com/ec2/'},{n:'YouTube',u:'https://youtube.com/results?search_query=aws+s3+ec2+hands+on'}],practice:[{p:'GFG',n:'AWS S3',u:'https://www.geeksforgeeks.org/aws-s3-storage-management/',d:'medium'},{p:'HR',n:'Bash Scripting',u:'https://www.hackerrank.com/challenges/bash-tutorials---looping-with-numbers/problem',d:'medium'},{p:'LC',n:'#692 Top K Words',u:'https://leetcode.com/problems/top-k-frequent-words/',d:'medium'}]}],
+    hard:[{title:'AWS Lambda & Serverless',tasks:['Create Lambda function','API Gateway trigger','IAM roles and permissions'],time:'8:00–9:30 PM',resources:[{n:'AWS Lambda',u:'https://aws.amazon.com/lambda/getting-started/'},{n:'Serverless',u:'https://www.serverless.com/framework/docs/'},{n:'YouTube',u:'https://youtube.com/results?search_query=aws+lambda+serverless'}],practice:[{p:'GFG',n:'AWS Lambda',u:'https://www.geeksforgeeks.org/aws-lambda/',d:'hard'},{p:'HR',n:'Linux Advanced',u:'https://www.hackerrank.com/challenges/bash-tutorials---arrays-in-bash/problem',d:'hard'},{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'}]}]
+  },
+  SystemDesign:{name:'🏗️ System Design',color:'#8b5cf6',
+    easy:[{title:'System Design Basics',tasks:['Scalability: vertical vs horizontal','Load balancers concept','CAP theorem'],time:'9:00–9:45 PM',resources:[{n:'Grokking SD',u:'https://www.designgurus.io/course/grokking-the-system-design-interview'},{n:'SD Primer',u:'https://github.com/donnemartin/system-design-primer'},{n:'YouTube',u:'https://youtube.com/results?search_query=system+design+beginners'}],practice:[{p:'GFG',n:'System Design Basics',u:'https://www.geeksforgeeks.org/system-design-tutorial/',d:'easy'},{p:'LC',n:'#225 Stack using Queues',u:'https://leetcode.com/problems/implement-stack-using-queues/',d:'easy'},{p:'HR',n:'Data Structures',u:'https://www.hackerrank.com/domains/data-structures',d:'easy'}]}],
+    medium:[{title:'Database Design',tasks:['ER diagram for social app','Normalization 1NF-3NF','SQL vs NoSQL decision'],time:'9:00–10:00 PM',resources:[{n:'DB Diagram',u:'https://dbdiagram.io/'},{n:'SD Primer',u:'https://github.com/donnemartin/system-design-primer'},{n:'YouTube',u:'https://youtube.com/results?search_query=database+design+normalization'}],practice:[{p:'LC',n:'#1045 Customers All Products',u:'https://leetcode.com/problems/customers-who-bought-all-products/',d:'medium'},{p:'GFG',n:'DB Normalization',u:'https://www.geeksforgeeks.org/normal-forms-in-dbms/',d:'medium'},{p:'HR',n:'SQL Advanced',u:'https://www.hackerrank.com/domains/sql?filters%5Bsubdomains%5D%5B%5D=advanced-select',d:'medium'}]}],
+    hard:[{title:'Design a Real System',tasks:['Design URL shortener','Estimate throughput & storage','Draw architecture diagram'],time:'9:00–10:30 PM',resources:[{n:'Exponent',u:'https://www.tryexponent.com/courses/system-design-interview'},{n:'SD Primer',u:'https://github.com/donnemartin/system-design-primer'},{n:'YouTube',u:'https://youtube.com/results?search_query=system+design+interview+url+shortener'}],practice:[{p:'LC',n:'#208 Implement Trie',u:'https://leetcode.com/problems/implement-trie-prefix-tree/',d:'medium'},{p:'LC',n:'#355 Design Twitter',u:'https://leetcode.com/problems/design-twitter/',d:'medium'},{p:'GFG',n:'Design Interview Qs',u:'https://www.geeksforgeeks.org/system-design-interview-questions/',d:'hard'}]}]
+  },
+  Cyber:{name:'🔐 Cybersecurity',color:'#ef4444',
+    easy:[{title:'Security Fundamentals',tasks:['CIA Triad','Common threats: phishing, malware','Install and explore Kali Linux'],time:'8:00–8:45 PM',resources:[{n:'CompTIA Security+',u:'https://www.comptia.org/certifications/security'},{n:'TryHackMe',u:'https://tryhackme.com/'},{n:'YouTube',u:'https://youtube.com/results?search_query=cybersecurity+beginners'}],practice:[{p:'HR',n:'Linux Shell',u:'https://www.hackerrank.com/domains/shell',d:'easy'},{p:'GFG',n:'Cybersecurity Quiz',u:'https://www.geeksforgeeks.org/cyber-security-tutorial/',d:'easy'},{p:'LC',n:'#1108 Defang IP',u:'https://leetcode.com/problems/defanging-an-ip-address/',d:'easy'}]}],
+    medium:[{title:'Network Security',tasks:['Wireshark packet capture','TCP/IP layers','Firewalls and VPNs'],time:'8:00–9:00 PM',resources:[{n:'Wireshark',u:'https://www.wireshark.org/docs/'},{n:'TryHackMe',u:'https://tryhackme.com/module/network-security'},{n:'YouTube',u:'https://youtube.com/results?search_query=wireshark+network+security'}],practice:[{p:'HR',n:'Regex Detection',u:'https://www.hackerrank.com/domains/regex',d:'medium'},{p:'GFG',n:'Network Security',u:'https://www.geeksforgeeks.org/computer-network-tutorials/',d:'medium'},{p:'LC',n:'#468 Validate IP',u:'https://leetcode.com/problems/validate-ip-address/',d:'medium'}]}],
+    hard:[{title:'Ethical Hacking',tasks:['Complete a TryHackMe room','Pen test on DVWA','Write vulnerability report'],time:'8:00–10:00 PM',resources:[{n:'TryHackMe',u:'https://tryhackme.com/'},{n:'DVWA',u:'https://dvwa.co.uk/'},{n:'YouTube',u:'https://youtube.com/results?search_query=ethical+hacking+beginners'}],practice:[{p:'HR',n:'Security Challenges',u:'https://www.hackerrank.com/domains/security',d:'hard'},{p:'GFG',n:'Ethical Hacking',u:'https://www.geeksforgeeks.org/ethical-hacking-tutorial/',d:'hard'},{p:'LC',n:'#736 Parse Lisp',u:'https://leetcode.com/problems/parse-lisp-expression/',d:'hard'}]}]
+  },
+  Flutter:{name:'📱 Flutter',color:'#54c5f8',
+    easy:[{title:'Flutter Basics',tasks:['Install Flutter & run app','Widget tree','Text and Button widget'],time:'7:30–8:15 PM',resources:[{n:'Flutter Docs',u:'https://docs.flutter.dev/get-started/'},{n:'YouTube',u:'https://youtube.com/results?search_query=flutter+beginners'}],practice:[{p:'GFG',n:'Flutter Quiz',u:'https://www.geeksforgeeks.org/flutter-tutorial/',d:'easy'},{p:'HR',n:'Dart Challenges',u:'https://www.hackerrank.com/domains/tutorials/10-days-of-javascript',d:'easy'},{p:'LC',n:'#1342 Steps to Zero',u:'https://leetcode.com/problems/number-of-steps-to-reduce-a-number-to-zero/',d:'easy'}]}],
+    medium:[{title:'State & Navigation',tasks:['setState for local state','Multi-screen navigation','Pass data between screens'],time:'7:30–8:30 PM',resources:[{n:'Flutter State',u:'https://docs.flutter.dev/development/data-and-backend/state-mgmt/intro'},{n:'YouTube',u:'https://youtube.com/results?search_query=flutter+state+navigation'}],practice:[{p:'GFG',n:'Flutter State',u:'https://www.geeksforgeeks.org/stateful-vs-stateless-widgets-in-flutter/',d:'medium'},{p:'LC',n:'#700 Search BST',u:'https://leetcode.com/problems/search-in-a-binary-search-tree/',d:'easy'},{p:'HR',n:'OOP Challenges',u:'https://www.hackerrank.com/domains/java?filters%5Bsubdomains%5D%5B%5D=oop',d:'medium'}]}],
+    hard:[{title:'API & Deployment',tasks:['Fetch data with http package','ListView.builder display','Build and export APK'],time:'7:00–9:00 PM',resources:[{n:'Flutter HTTP',u:'https://pub.dev/packages/http'},{n:'YouTube',u:'https://youtube.com/results?search_query=flutter+rest+api+listview'}],practice:[{p:'GFG',n:'Flutter REST API',u:'https://www.geeksforgeeks.org/rest-api-in-flutter/',d:'hard'},{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'},{p:'HR',n:'Advanced OOP',u:'https://www.hackerrank.com/challenges/java-abstract-class/problem',d:'hard'}]}]
+  },
+  CSharp:{name:'💠 C#/.NET',color:'#9b4993',
+    easy:[{title:'C# Basics',tasks:['Variables, types, Console.WriteLine','If-else, loops, methods','Basic class with constructor'],time:'7:00–7:45 PM',resources:[{n:'MS Docs',u:'https://learn.microsoft.com/en-us/dotnet/csharp/tour-of-csharp/'},{n:'W3Schools C#',u:'https://www.w3schools.com/cs/'},{n:'YouTube',u:'https://youtube.com/results?search_query=csharp+beginners'}],practice:[{p:'HR',n:'30 Days of Code',u:'https://www.hackerrank.com/domains/tutorials/30-days-of-code',d:'easy'},{p:'GFG',n:'C# Quiz',u:'https://www.geeksforgeeks.org/csharp-programming-language/',d:'easy'},{p:'LC',n:'#9 Palindrome Number',u:'https://leetcode.com/problems/palindrome-number/',d:'easy'}]}],
+    medium:[{title:'OOP in C#',tasks:['Classes, interfaces, abstract','LINQ: Where, Select, OrderBy','Small console app'],time:'7:00–8:00 PM',resources:[{n:'C# OOP',u:'https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/object-oriented/'},{n:'LINQ',u:'https://learn.microsoft.com/en-us/dotnet/csharp/linq/'},{n:'YouTube',u:'https://youtube.com/results?search_query=csharp+oop+linq'}],practice:[{p:'LC',n:'#49 Group Anagrams',u:'https://leetcode.com/problems/group-anagrams/',d:'medium'},{p:'GFG',n:'LINQ Practice',u:'https://www.geeksforgeeks.org/linq-in-c-sharp/',d:'medium'},{p:'HR',n:'C# OOP',u:'https://www.hackerrank.com/domains/tutorials/30-days-of-code',d:'medium'}]}],
+    hard:[{title:'ASP.NET Core API',tasks:['.NET Web API project','GET/POST endpoints','SQLite with EF Core'],time:'7:00–9:00 PM',resources:[{n:'ASP.NET Core',u:'https://learn.microsoft.com/en-us/aspnet/core/'},{n:'EF Core',u:'https://learn.microsoft.com/en-us/ef/core/'},{n:'YouTube',u:'https://youtube.com/results?search_query=aspnet+core+web+api'}],practice:[{p:'LC',n:'#146 LRU Cache',u:'https://leetcode.com/problems/lru-cache/',d:'medium'},{p:'GFG',n:'ASP.NET Core',u:'https://www.geeksforgeeks.org/asp-net-core/',d:'hard'},{p:'HR',n:'30 Days Code',u:'https://www.hackerrank.com/domains/tutorials/30-days-of-code',d:'hard'}]}]
+  }
+};
+
+// ══════════════════════════════════════
+//  ROADMAPS
+// ══════════════════════════════════════
+const ROADMAPS = {
+  'Software Developer':[{e:'📚',t:'CS Fundamentals',d:'Data structures, algorithms, OOP, version control'},{ e:'💻',t:'Core Language',d:'Master Java or Python with strong OOP'},{ e:'🗄️',t:'Databases',d:'SQL basics, CRUD, simple schema design'},{ e:'🛠️',t:'Projects',d:'Build 2-3 portfolio projects on GitHub'},{ e:'🧩',t:'Problem Solving',d:'100+ LeetCode problems, competitive programming'},{ e:'💼',t:'Internship',d:'Apply to internships with your portfolio'},{ e:'🚀',t:'First Job',d:'Software Developer at a product company'}],
+  'Web Developer':[{e:'🌐',t:'HTML & CSS',d:'Semantic HTML, Flexbox, Grid, responsive design'},{e:'⚡',t:'JavaScript',d:'ES6+, DOM, Fetch API, async/await'},{e:'⚛️',t:'Frontend Framework',d:'React or Vue — components, state, routing'},{e:'🔧',t:'Backend Basics',d:'Node.js + Express REST API'},{e:'🗄️',t:'Databases',d:'MongoDB or PostgreSQL with an ORM'},{e:'🚀',t:'Deploy a Project',d:'Full stack app live on Vercel + Railway'},{e:'💼',t:'Web Developer Job',d:'Frontend/Full Stack role at a company'}],
+  'Data Scientist':[{e:'🐍',t:'Python',d:'NumPy, Pandas, Matplotlib — data manipulation'},{e:'📊',t:'Statistics',d:'Probability, distributions, hypothesis testing'},{e:'🤖',t:'Machine Learning',d:'Scikit-learn: regression, classification, clustering'},{e:'🧠',t:'Deep Learning',d:'TensorFlow or PyTorch basics'},{e:'📈',t:'Kaggle',d:'Complete 3 Kaggle competitions for portfolio'},{e:'💼',t:'Data Science Internship',d:'Intern at an analytics or product company'},{e:'🚀',t:'Data Scientist',d:'Full role with real business impact'}],
+  'AI Engineer':[{e:'🐍',t:'Python + Math',d:'Linear algebra, calculus, probability'},{e:'🤖',t:'ML Foundations',d:'Classic ML algorithms with scikit-learn'},{e:'🧠',t:'Deep Learning',d:'Neural networks, CNNs, RNNs with PyTorch'},{e:'💬',t:'NLP & LLMs',d:'Transformers, fine-tuning, prompt engineering'},{e:'🔧',t:'MLOps',d:'Model deployment, APIs, monitoring'},{e:'📂',t:'AI Portfolio',d:'3 end-to-end AI projects on GitHub'},{e:'🚀',t:'AI Engineer Role',d:'ML Engineer or AI Researcher position'}],
+  'Full Stack Developer':[{e:'🌐',t:'Frontend',d:'HTML, CSS, JavaScript, React'},{e:'🟢',t:'Backend',d:'Node.js, Express, REST APIs'},{e:'🗄️',t:'Database',d:'MongoDB + PostgreSQL'},{e:'🔐',t:'Auth & Security',d:'JWT, bcrypt, HTTPS best practices'},{e:'🚀',t:'Deploy Full Stack',d:'Frontend on Vercel, backend on Railway'},{e:'📂',t:'Portfolio',d:'3 full stack apps — CRUD with auth'},{e:'💼',t:'Full Stack Job',d:'Product startup or mid-size tech company'}],
+  'Backend Developer':[{e:'💻',t:'Core Language',d:'Node.js, Python, Java, or Go'},{e:'🌐',t:'REST APIs',d:'HTTP, REST design, Postman testing'},{e:'🗄️',t:'Databases',d:'SQL (PostgreSQL) + NoSQL (MongoDB)'},{e:'🔐',t:'Security & Auth',d:'JWT, OAuth, API security best practices'},{e:'⚙️',t:'DevOps Basics',d:'Docker, CI/CD, basic cloud deployment'},{e:'📂',t:'Portfolio',d:'Backend-only APIs with documentation'},{e:'💼',t:'Backend Role',d:'Backend/API engineer at a tech company'}],
+  'DevOps Engineer':[{e:'🐧',t:'Linux',d:'Shell scripting, file system, processes'},{e:'🔧',t:'Git & CI/CD',d:'GitHub Actions, Jenkins, automated testing'},{e:'🐳',t:'Docker',d:'Containers, images, docker-compose'},{e:'☸️',t:'Kubernetes',d:'Pods, deployments, services, Helm'},{e:'☁️',t:'Cloud',d:'AWS/GCP/Azure core services'},{e:'📊',t:'Monitoring',d:'Prometheus, Grafana, logging'},{e:'🚀',t:'DevOps Role',d:'Platform/SRE engineer at a tech company'}],
+  'Cybersecurity Analyst':[{e:'🐧',t:'Linux & Networking',d:'TCP/IP, routing, firewalls, Wireshark'},{e:'🔐',t:'Security Fundamentals',d:'CIA Triad, OWASP Top 10, threat modeling'},{e:'🕵️',t:'Ethical Hacking',d:'Kali Linux, Metasploit, Burp Suite'},{e:'🛡️',t:'Defensive Security',d:'SIEM, log analysis, incident response'},{e:'📜',t:'Certifications',d:'CompTIA Security+, CEH'},{e:'💼',t:'Security Internship',d:'SOC Analyst intern'},{e:'🚀',t:'Security Analyst',d:'Full Cybersecurity Analyst role'}],
+  'Mobile Developer':[{e:'📱',t:'Mobile Basics',d:'UI/UX for mobile, navigation patterns'},{e:'⚛️',t:'React Native or Flutter',d:'Cross-platform mobile development'},{e:'🔌',t:'APIs & State',d:'REST APIs, Redux/Provider state management'},{e:'📦',t:'Native Features',d:'Camera, GPS, push notifications, storage'},{e:'🚀',t:'Publish an App',d:'Deploy to Google Play Store'},{e:'📂',t:'Portfolio',d:'2-3 mobile apps with real users'},{e:'💼',t:'Mobile Developer Job',d:'Mobile engineer at a product company'}],
+  'Cloud Architect':[{e:'☁️',t:'Cloud Fundamentals',d:'IaaS, PaaS, SaaS — AWS core services'},{e:'🔧',t:'Infrastructure as Code',d:'Terraform, CloudFormation basics'},{e:'🐳',t:'Containers & K8s',d:'Docker, Kubernetes on EKS/GKE'},{e:'🔐',t:'Cloud Security',d:'IAM, VPC, encryption, compliance'},{e:'📊',t:'Cost & Performance',d:'Cost optimization, auto-scaling'},{e:'📜',t:'AWS Certification',d:'AWS Solutions Architect Associate'},{e:'🚀',t:'Cloud Architect Role',d:'Senior Cloud/Platform engineer'}]
+};
+
+// ══════════════════════════════════════
+//  ADAPTIVE ENGINE
+// ══════════════════════════════════════
+function computeDiff(dayNum){
+  if(dayNum<=1) return 'medium';
+  const prev=S.dayLogs.find(l=>l.day===dayNum-1);
+  if(!prev) return S.adaptLevel||'medium';
+  if(prev.difficulty==='hard') return 'easy';
+  if(prev.difficulty==='easy') return 'hard';
+  const okCount=S.dayLogs.filter(l=>l.difficulty==='ok').length;
+  return okCount%3===0?'hard':'medium';
+}
+function getCarryover(dayNum){
+  if(dayNum<=1) return [];
+  const prev=S.dayLogs.find(l=>l.day===dayNum-1);
+  return prev?.incompleteTasks||[];
+}
+function buildDayPlan(dayNum){
+  const diff=computeDiff(dayNum);
+  const blocks=[];
+  S.selectedSkills.forEach(sk=>{
+    const bank=CURRICULUM[sk];
+    if(!bank) return;
+    const lvl=bank[diff]||bank.medium;
+    const variant=lvl[(dayNum-1)%lvl.length];
+    blocks.push({skill:sk,...variant,difficulty:diff});
+  });
+  blocks.push({skill:'Reflection',title:'📝 Daily Reflection',time:'Last 30 min',tasks:['Write what you understood','Note what confused you','Plan improvement for tomorrow'],resources:[],difficulty:diff,isReflection:true});
+  return blocks;
+}
+
+// ══════════════════════════════════════
+//  AUTH
+// ══════════════════════════════════════
+function switchAuthTab(tab){
+  document.getElementById('auth-login').style.display=tab==='login'?'block':'none';
+  document.getElementById('auth-register').style.display=tab==='register'?'block':'none';
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>t.classList.toggle('active',(tab==='login'&&i===0)||(tab==='register'&&i===1)));
+}
+function doRegister(){
+  const name=document.getElementById('reg-name').value.trim();
+  const email=document.getElementById('reg-email').value.trim();
+  const pass=document.getElementById('reg-pass').value;
+  const confirm=document.getElementById('reg-confirm').value;
+  const err=document.getElementById('reg-error');
+  if(!name||!email||!pass||pass!==confirm||pass.length<6){err.textContent='⚠ Check all fields. Passwords must match and be 6+ chars.';err.style.display='block';return;}
+  if(S.users.find(u=>u.email===email)){err.textContent='⚠ Email already registered.';err.style.display='block';return;}
+  err.style.display='none';
+  S.users.push({name,email,pass});
+  S.currentUser={name,email};
+  save();enterApp();
+}
+function doLogin(){
+  const email=document.getElementById('login-email').value.trim();
+  const pass=document.getElementById('login-pass').value;
+  const err=document.getElementById('login-error');
+  const user=S.users.find(u=>u.email===email&&u.pass===pass);
+  if(!user){err.style.display='block';return;}
+  err.style.display='none';
+  S.currentUser={name:user.name,email:user.email};
+  save();enterApp();
+}
+function showLogoutModal(){
+  const m=document.getElementById('logout-modal');
+  m.style.display='flex';
+}
+function hideLogoutModal(){
+  document.getElementById('logout-modal').style.display='none';
+}
+function doLogout(){
+  // Clear everything — full fresh start
+  localStorage.removeItem('nexstep_v4');
+  S={...DEFAULT_STATE};
+  hideLogoutModal();
+  document.getElementById('main-nav').classList.remove('show');
+  closeMoreMenu();
+  // Clear form fields
+  const li=document.getElementById('login-email');if(li)li.value='';
+  const lp=document.getElementById('login-pass');if(lp)lp.value='';
+  const re=document.getElementById('reg-name');if(re)re.value='';
+  const rm=document.getElementById('reg-email');if(rm)rm.value='';
+  const rp=document.getElementById('reg-pass');if(rp)rp.value='';
+  const rc=document.getElementById('reg-confirm');if(rc)rc.value='';
+  // Reset skill/goal chips visually
+  document.querySelectorAll('.skill-chip').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('selected'));
+  switchAuthTab('register');
+  showPage('page-auth');
+}
+function enterApp(){
+  document.getElementById('user-name-display').textContent=S.currentUser.name.split(' ')[0];
+  document.getElementById('main-nav').classList.add('show');
+  restoreSelections();
+  updateApiStatus();
+  if(S.planGenerated){renderPlan();navTo('page-plan','nav-plan');}
+  else showPage('page-home');
+}
+
+// ══════════════════════════════════════
+//  API KEY
+// ══════════════════════════════════════
+function saveApiKey(){
+  const key=document.getElementById('api-key-input').value.trim();
+  if(!key){showToast('Please enter an API key');return;}
+  S.apiKey=key;save();updateApiStatus();showToast('✅ API key saved!');
+}
+function updateApiStatus(){
+  const el=document.getElementById('api-status');
+  if(!el)return;
+  if(S.apiKey){el.textContent='✅ API key saved — AI features active';el.style.color='var(--accent)';}
+  else{el.textContent='No key saved yet — AI features disabled';el.style.color='var(--muted)';}
+}
+async function callClaude(systemPrompt,userMsg){
+  if(!S.apiKey){showToast('⚠ Add your Anthropic API key in Settings');return null;}
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':S.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-5',max_tokens:1000,system:systemPrompt,messages:[{role:'user',content:userMsg}]})
+    });
+    const data=await res.json();
+    if(data.error){showToast('API Error: '+data.error.message);return null;}
+    return data.content[0].text;
+  }catch(e){showToast('Connection error. Check your API key.');return null;}
+}
+
+// ══════════════════════════════════════
+//  HOME
+// ══════════════════════════════════════
+function toggleSkill(el){
+  el.classList.toggle('selected');
+  const sk=el.dataset.skill;
+  S.selectedSkills=el.classList.contains('selected')?[...new Set([...S.selectedSkills,sk])]:S.selectedSkills.filter(s=>s!==sk);
+  save();
+}
+function selectGoal(el){
+  document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');S.selectedGoal=el.dataset.goal;save();
+}
+function restoreSelections(){
+  document.querySelectorAll('.skill-chip').forEach(c=>{if(S.selectedSkills.includes(c.dataset.skill))c.classList.add('selected');});
+  document.querySelectorAll('.goal-card').forEach(c=>{if(c.dataset.goal===S.selectedGoal)c.classList.add('selected');});
+  const dur=document.getElementById('plan-duration');
+  if(dur)dur.value=S.planDuration||14;
+  const apiInput=document.getElementById('api-key-input');
+  if(apiInput&&S.apiKey)apiInput.value=S.apiKey;
+}
+function generatePlan(){
+  if(!S.selectedSkills.length){showToast('Pick at least one skill!');return;}
+  if(!S.selectedGoal){showToast('Pick a career goal!');return;}
+  S.planDuration=parseInt(document.getElementById('plan-duration').value)||14;
+  S.planGenerated=true;S.currentDay=1;S.dayLogs=[];save();
+  renderPlan();navTo('page-plan','nav-plan');
+}
+function resetPlan(){
+  S.planGenerated=false;S.currentDay=1;S.dayLogs=[];S.selectedSkills=[];S.selectedGoal='';save();
+  document.querySelectorAll('.skill-chip').forEach(c=>c.classList.remove('selected'));
+  document.querySelectorAll('.goal-card').forEach(c=>c.classList.remove('selected'));
+  showPage('page-home');
+  document.getElementById('main-nav').classList.add('show');
+}
+
+// ══════════════════════════════════════
+//  PLAN RENDERING
+// ══════════════════════════════════════
+let taskMap={};
+let selDiff=null;
+
+function renderPlan(){
+  const dayNum=S.currentDay;
+  const total=S.planDuration;
+  if(dayNum>total){
+    const goal=S.selectedGoal||'Software Developer';
+    const list=INTERNSHIPS[goal]||INTERNSHIPS['Software Developer'];
+    const internHTML=list.map(i=>`<a class="intern-card" href="${i.url}" target="_blank"><div class="intern-top"><span class="intern-platform ${i.cls}">${i.platform}</span><span class="intern-tag">${i.type}</span></div><div class="intern-title">${i.title}</div><div class="intern-meta">${i.meta}</div></a>`).join('');
+    const checklist=['Update resume with skills from this plan','Push 2-3 projects to GitHub','Write a strong LinkedIn headline','Prepare for a DSA interview round','Write a cover letter template'];
+    document.getElementById('plan-content').innerHTML=`
+      <div class="plan-complete"><div class="big-emoji">🎓</div><h2>Plan Complete!</h2><p style="color:var(--muted2);margin-top:6px">You crushed all <strong style="color:var(--text)">${total} days</strong>. Time for the real world! 🚀</p></div>
+      <div class="card mt-14"><div style="display:flex;align-items:center;gap:10px;margin-bottom:12px"><span style="font-size:22px">💼</span><div><div style="font-family:'Cabinet Grotesk',sans-serif;font-size:16px;font-weight:800">Internship Opportunities</div><div style="font-size:12px;color:var(--muted2)">Curated for <span style="color:var(--accent2)">${goal}</span></div></div></div><div class="intern-grid">${internHTML}</div></div>
+      <div class="card"><div style="font-family:'Cabinet Grotesk',sans-serif;font-weight:800;margin-bottom:10px">📋 Before You Apply</div>${checklist.map(t=>`<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="color:var(--accent)">✓</span>${t}</div>`).join('')}</div>
+      <button class="btn btn-primary mt-14" onclick="resetPlan()">🔁 Start New Plan</button>
+      <button class="btn btn-purple mt-8" onclick="navTo('page-cert','nav-more');renderCertificate()" style="margin-top:8px">🎓 View My Certificate</button>`;
+    return;
+  }
+  taskMap={};
+  const blocks=buildDayPlan(dayNum);
+  const diff=computeDiff(dayNum);
+  const carryover=getCarryover(dayNum);
+  const dateStr=new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'});
+  const pct=Math.round(((dayNum-1)/total)*100);
+  const diffBadge=diff==='easy'?'<span class="diff-pill diff-easy">😌 Easy Day</span>':diff==='hard'?'<span class="diff-pill diff-hard">🔥 Hard Day</span>':'<span class="diff-pill diff-medium">⚡ Medium Day</span>';
+  const badgeMap={LC:'badge-lc',HR:'badge-hr',CC:'badge-cc',GFG:'badge-gfg'};
+  const platformLabel={LC:'LeetCode',HR:'HackerRank',CC:'CodeChef',GFG:'GFG'};
+  const diffEmoji={easy:'🟢',medium:'🟡',hard:'🔴'};
+
+  let html=`<div class="plan-header"><div><div class="day-badge">Day ${dayNum}</div><div class="plan-date">${dateStr}</div></div><div style="text-align:right">${diffBadge}<div style="font-size:11px;color:var(--muted);margin-top:4px">${dayNum}/${total} days</div></div></div>
+  <div style="margin-bottom:16px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px"><span>Progress</span><span>${pct}%</span></div><div class="prog-wrap"><div class="prog-bar" style="width:${pct}%"></div></div></div>`;
+
+  if(carryover.length){html+=`<div class="carryover"><strong>📌 Carried Over from Day ${dayNum-1}:</strong><br>${carryover.map(t=>`• ${t}`).join('<br>')}<br><small style="color:var(--muted)">Complete these first!</small></div>`;}
+
+  html+=`<div class="focus-banner"><strong>🎯 Focus Mode:</strong> 📵 Phone away &nbsp;·&nbsp; 🚫 No multitasking &nbsp;·&nbsp; 💪 Show up even at 0% energy</div>
+  <div class="card" id="task-blocks">`;
+
+  let gIdx=0;
+  blocks.forEach(block=>{
+    const resLinks=block.resources.map(r=>`<a class="res-link" href="${r.u}" target="_blank">${r.n}</a>`).join('');
+    html+=`<div class="time-block"><div class="time-label">${block.time}</div><div class="time-content"><h4>${block.title}</h4><div style="margin-top:8px">`;
+    block.tasks.forEach(task=>{
+      const idx=gIdx++;
+      html+=`<div style="display:flex;align-items:flex-start;gap:8px;padding:4px 0"><input type="checkbox" id="t${idx}" onchange="taskCheck(${idx})" style="margin-top:3px;width:auto;accent-color:var(--accent)"><label for="t${idx}" style="font-size:13px;cursor:pointer;color:var(--text);margin-top:0">${task}</label></div>`;
+    });
+    html+=`</div>`;
+    if(resLinks)html+=`<div class="res-links">${resLinks}</div>`;
+    if(block.practice&&block.practice.length&&!block.isReflection){
+      html+=`<div class="practice-section"><div class="practice-label">🎯 Practice Problems</div><div class="prob-list">`;
+      block.practice.forEach(prob=>{
+        html+=`<a class="prob-item" href="${prob.u}" target="_blank"><span class="prob-badge ${badgeMap[prob.p]||'badge-gfg'}">${platformLabel[prob.p]||prob.p}</span><span class="prob-name">${prob.n}</span><span class="prob-diff">${diffEmoji[prob.d]||'🟡'} ${prob.d}</span></a>`;
+      });
+      html+=`</div></div>`;
+    }
+    html+=`</div></div>`;
+  });
+  html+=`</div>
+  <div class="card"><div class="page-label">How was today?</div><p style="font-size:12px;color:var(--muted2);margin-top:4px">Your answer adapts tomorrow's difficulty.</p>
+  <div class="diff-rating"><button class="diff-btn" id="db-easy" onclick="rateDiff('easy')">😌 Too Easy</button><button class="diff-btn" id="db-ok" onclick="rateDiff('ok')">⚡ Just Right</button><button class="diff-btn" id="db-hard" onclick="rateDiff('hard')">🔥 Too Hard</button></div></div>
+  <button class="btn btn-primary mt-8" onclick="completeDay()">✅ Complete Day ${dayNum} →</button>
+  ${dayNum>1?'<button class="btn btn-secondary" style="margin-top:8px" onclick="showPage(\'page-home\')">⚙️ Change Skills/Goal</button>':''}`;
+
+  document.getElementById('plan-content').innerHTML=html;
+  const log=S.dayLogs.find(l=>l.day===dayNum);
+  if(log&&log.difficulty)rateDiff(log.difficulty,false);
+}
+
+function taskCheck(idx){taskMap[idx]=document.getElementById('t'+idx)?.checked||false;}
+function rateDiff(val,updateLog=true){
+  selDiff=val;
+  ['easy','ok','hard'].forEach(d=>{const b=document.getElementById('db-'+d);if(b)b.className='diff-btn';});
+  const b=document.getElementById('db-'+val);
+  if(b)b.className=`diff-btn sel-${val}`;
+  if(updateLog){
+    let log=S.dayLogs.find(l=>l.day===S.currentDay);
+    if(!log){log={day:S.currentDay,date:new Date().toDateString(),difficulty:val,incompleteTasks:[]};S.dayLogs.push(log);}
+    else log.difficulty=val;
+    save();
+  }
+}
+function completeDay(){
+  if(!selDiff){showToast('Please rate today\'s difficulty!');return;}
+  const blocks=buildDayPlan(S.currentDay);
+  const allTasks=[];let gIdx=0;
+  blocks.forEach(b=>{if(!b.isReflection)b.tasks.forEach(t=>{allTasks.push({idx:gIdx,task:t});gIdx++;});});
+  const incomplete=allTasks.filter(({idx})=>!taskMap[idx]).map(({task})=>task);
+  let log=S.dayLogs.find(l=>l.day===S.currentDay);
+  if(!log){log={day:S.currentDay,date:new Date().toDateString(),difficulty:selDiff,incompleteTasks:incomplete};S.dayLogs.push(log);}
+  else{log.difficulty=selDiff;log.incompleteTasks=incomplete;}
+
+  const today=new Date().toDateString();
+  if(!S.completedDays.includes(today)){
+    S.completedDays.push(today);
+    const yesterday=new Date(Date.now()-86400000).toDateString();
+    S.streak=(S.lastCompleted===yesterday||!S.lastCompleted)?S.streak+1:1;
+    S.lastCompleted=today;
+  }
+  S.currentDay++;S.adaptLevel=selDiff;selDiff=null;save();
+  showToast(`🎉 Day ${S.currentDay-1} complete! Streak: ${S.streak} 🔥`);
+  setTimeout(()=>renderPlan(),400);
+}
+
+// ══════════════════════════════════════
+//  AI MENTOR
+// ══════════════════════════════════════
+function renderAIContext(){
+  const area=document.getElementById('ai-context-area');
+  if(!area)return;
+  const skills=S.selectedSkills.slice(0,3).map(s=>CURRICULUM[s]?.name||s).join(', ')||'your skills';
+  const day=S.currentDay;
+  area.innerHTML=`<div class="chat-context-pill">🎯 Context: Day ${day} · ${skills} · ${S.selectedGoal||'Learning'}</div>`;
+}
+
+async function sendChat(){
+  const input=document.getElementById('chat-input');
+  const msg=input.value.trim();
+  if(!msg)return;
+  if(!S.apiKey){showToast('⚠ Add your Anthropic API key in Settings (Home tab)');return;}
+
+  appendChat(msg,'user');
+  input.value='';
+  const typingEl=appendChat('Thinking...','ai typing');
+
+  const skillNames=S.selectedSkills.map(s=>CURRICULUM[s]?.name||s).join(', ');
+  const systemPrompt=`You are an expert AI learning mentor for programming students. The student is on Day ${S.currentDay} of their ${S.planDuration}-day plan. Their skills: ${skillNames}. Career goal: ${S.selectedGoal}. Be encouraging, clear, and practical. Give concise, actionable answers. Use code examples when helpful. Format for mobile reading.`;
+
+  const reply=await callClaude(systemPrompt,msg);
+  typingEl.remove();
+  if(reply)appendChat(reply,'ai');
+}
+
+function appendChat(text,cls){
+  const wrap=document.getElementById('chat-messages');
+  const el=document.createElement('div');
+  el.className=`chat-msg ${cls}`;
+  el.textContent=text;
+  wrap.appendChild(el);
+  wrap.scrollTop=wrap.scrollHeight;
+  return el;
+}
+function chatKeyDown(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();}}
+
+// ══════════════════════════════════════
+//  MOCK INTERVIEW
+// ══════════════════════════════════════
+let currentIType='DSA';
+let currentQuestion='';
+
+function setIType(type,btn){
+  currentIType=type;
+  S.interviewType=type;save();
+  document.querySelectorAll('.itype-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+async function startInterview(){
+  if(!S.apiKey){showToast('⚠ Add your Anthropic API key in Settings');return;}
+  const qa=document.getElementById('interview-qa');
+  qa.innerHTML=`<div class="interview-card"><div style="color:var(--muted2);font-size:13px">⏳ Generating question...</div></div>`;
+
+  const skillNames=S.selectedSkills.map(s=>CURRICULUM[s]?.name||s).join(', ')||'programming';
+  const sysPrompt=`You are a technical interviewer for a ${S.selectedGoal||'software'} role. Generate ONE clear interview question of type "${currentIType}" related to these skills: ${skillNames}. Return ONLY the question, no preamble, no numbering.`;
+  const q=await callClaude(sysPrompt,'Give me an interview question now.');
+  if(!q)return;
+  currentQuestion=q;
+  qa.innerHTML=`
+    <div class="interview-card">
+      <div class="interview-q-num">Q — ${currentIType} Question</div>
+      <div class="interview-q">${q}</div>
+      <textarea class="answer-area" id="answer-area" placeholder="Type your answer here..."></textarea>
+      <button class="btn btn-purple" style="margin-top:12px" onclick="submitAnswer()">Submit Answer →</button>
+    </div>`;
+}
+
+async function submitAnswer(){
+  const answer=document.getElementById('answer-area')?.value.trim();
+  if(!answer){showToast('Write your answer first!');return;}
+  document.getElementById('interview-qa').innerHTML+=`<div class="interview-card"><div style="color:var(--muted2);font-size:13px">🤔 Evaluating your answer...</div></div>`;
+
+  const sysPrompt=`You are an expert technical interviewer. Evaluate this answer strictly but fairly. Return JSON only: {"score": <0-100>, "grade": "<A/B/C/D/F>", "strengths": "<what was good>", "improvements": "<what to improve>", "model_answer": "<brief ideal answer>"}`;
+  const result=await callClaude(sysPrompt,`Question: ${currentQuestion}\n\nStudent Answer: ${answer}`);
+  if(!result)return;
+
+  let parsed;
+  try{parsed=JSON.parse(result.replace(/```json|```/g,'').trim());}
+  catch{parsed={score:50,grade:'C',strengths:'Could not parse response.',improvements:'Try again.',model_answer:'N/A'};}
+
+  const score=parsed.score||50;
+  const barClass=score>=75?'score-good':score>=50?'score-mid':'score-low';
+  const cards=document.getElementById('interview-qa').querySelectorAll('.interview-card');
+  cards[cards.length-1].remove();
+
+  document.getElementById('interview-qa').innerHTML+=`
+    <div class="interview-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-family:'Cabinet Grotesk',sans-serif;font-size:20px;font-weight:900">Score: ${score}/100 <span style="color:var(--accent2)">${parsed.grade}</span></div>
+      </div>
+      <div class="score-bar-wrap"><div class="score-bar ${barClass}" style="width:${score}%"></div></div>
+      <div class="feedback-box" style="margin-top:12px">
+        <div style="margin-bottom:8px"><strong>✅ Strengths:</strong><br>${parsed.strengths}</div>
+        <div style="margin-bottom:8px"><strong>📈 Improve:</strong><br>${parsed.improvements}</div>
+        <div><strong>💡 Model Answer:</strong><br>${parsed.model_answer}</div>
+      </div>
+      <button class="btn btn-purple" style="margin-top:12px" onclick="startInterview()">Next Question →</button>
+    </div>`;
+}
+
+// ══════════════════════════════════════
+//  ANALYTICS
+// ══════════════════════════════════════
+function renderAnalytics(){
+  const el=document.getElementById('analytics-content');
+  if(!el)return;
+  const totalDays=S.dayLogs.length;
+  const totalTasks=S.dayLogs.reduce((a,l)=>a+(l.incompleteTasks?.length?0:3),0);
+  const streak=S.streak||0;
+  const pct=S.planGenerated?Math.round(((S.currentDay-1)/S.planDuration)*100):0;
+
+  // Difficulty breakdown
+  const easy=S.dayLogs.filter(l=>l.difficulty==='easy').length;
+  const ok=S.dayLogs.filter(l=>l.difficulty==='ok').length;
+  const hard=S.dayLogs.filter(l=>l.difficulty==='hard').length;
+
+  // Last 7 days bar chart
+  const last7=[];
+  for(let i=6;i>=0;i--){
+    const d=new Date(Date.now()-i*86400000).toDateString();
+    last7.push({label:new Date(Date.now()-i*86400000).toLocaleDateString('en',{weekday:'short'}),done:S.completedDays.includes(d)});
+  }
+  const barCols=last7.map(d=>`<div class="bar-col"><div class="bar" style="height:${d.done?'100%':'20%'};background:${d.done?'var(--accent)':'var(--border2)'}"></div><div class="bar-lbl">${d.label}</div></div>`).join('');
+
+  // Skill progress
+  const skillRows=S.selectedSkills.map(sk=>{
+    const name=CURRICULUM[sk]?.name||sk;
+    const skillPct=Math.min(100,Math.round((S.currentDay/S.planDuration)*100));
+    return `<div class="skill-prog-row"><div class="skill-prog-name">${name}</div><div class="skill-prog-bar-wrap"><div class="skill-prog-bar" style="width:${skillPct}%"></div></div><div class="skill-prog-pct">${skillPct}%</div></div>`;
+  }).join('');
+
+  el.innerHTML=`
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-num" style="color:var(--accent)">${totalDays}</div><div class="stat-label">Days Completed</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--accent2)">${streak}🔥</div><div class="stat-label">Current Streak</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--blue)">${pct}%</div><div class="stat-label">Plan Progress</div></div>
+      <div class="stat-card"><div class="stat-num" style="color:var(--accent4)">${S.selectedSkills.length}</div><div class="stat-label">Skills Learning</div></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Last 7 Days Activity</div>
+      <div class="bar-chart">${barCols}</div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Difficulty Breakdown</div>
+      <div style="display:flex;gap:12px;margin-top:8px">
+        <div style="flex:1;text-align:center;padding:12px;border-radius:10px;background:rgba(0,245,160,.08);border:1px solid rgba(0,245,160,.2)"><div style="font-family:'Cabinet Grotesk',sans-serif;font-size:24px;font-weight:900;color:var(--accent)">${easy}</div><div style="font-size:11px;color:var(--muted2)">Easy Days</div></div>
+        <div style="flex:1;text-align:center;padding:12px;border-radius:10px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.2)"><div style="font-family:'Cabinet Grotesk',sans-serif;font-size:24px;font-weight:900;color:var(--accent4)">${ok}</div><div style="font-size:11px;color:var(--muted2)">Just Right</div></div>
+        <div style="flex:1;text-align:center;padding:12px;border-radius:10px;background:rgba(240,93,93,.08);border:1px solid rgba(240,93,93,.2)"><div style="font-family:'Cabinet Grotesk',sans-serif;font-size:24px;font-weight:900;color:var(--accent3)">${hard}</div><div style="font-size:11px;color:var(--muted2)">Hard Days</div></div>
+      </div>
+    </div>
+    ${S.selectedSkills.length?`<div class="chart-wrap"><div class="chart-title">Skill Progress</div><div style="margin-top:4px">${skillRows}</div></div>`:''}`;
+}
+
+// ══════════════════════════════════════
+//  ROADMAP
+// ══════════════════════════════════════
+function renderRoadmap(){
+  const goal=S.selectedGoal||'Software Developer';
+  document.getElementById('roadmap-goal').textContent=goal;
+  const steps=ROADMAPS[goal]||ROADMAPS['Software Developer'];
+  const totalDays=S.dayLogs.length;
+  const stepsPerPhase=Math.ceil(S.planDuration/steps.length);
+  const doneSteps=Math.floor(totalDays/stepsPerPhase);
+  const html=steps.map((s,i)=>`
+    <div class="roadmap-step">
+      <div class="step-dot ${i<doneSteps?'done':i===doneSteps?'current':''}">${i<doneSteps?'✓':s.e}</div>
+      <div class="step-content">
+        <div class="step-title" style="color:${i<doneSteps?'var(--accent)':i===doneSteps?'var(--text)':'var(--muted2)'}">${s.t}</div>
+        <div class="step-desc">${s.d}</div>
+      </div>
+    </div>`).join('');
+  document.getElementById('roadmap-content').innerHTML=html;
+}
+
+// ══════════════════════════════════════
+//  STREAK
+// ══════════════════════════════════════
+function renderStreak(){
+  const el=document.getElementById('streak-content');
+  if(!el)return;
+  const days=['S','M','T','W','T','F','S'];
+  const today=new Date().getDay();
+  const weekDots=days.map((d,i)=>{
+    const diff=i-today;
+    const date=new Date(Date.now()+diff*86400000).toDateString();
+    const done=S.completedDays.includes(date);
+    const isToday=diff===0;
+    return `<div class="dot ${done?'done':isToday?'today':''}">${d}</div>`;
+  }).join('');
+  const badges=[];
+  if(S.streak>=3)badges.push({e:'🥉',t:'3-Day Streak'});
+  if(S.streak>=7)badges.push({e:'🥈',t:'7-Day Streak'});
+  if(S.streak>=14)badges.push({e:'🥇',t:'2-Week Warrior'});
+  if(S.streak>=30)badges.push({e:'💎',t:'30-Day Legend'});
+  el.innerHTML=`
+    <div class="card" style="text-align:center">
+      <div class="streak-num">${S.streak||0}</div>
+      <div style="font-size:14px;color:var(--muted2);margin-top:4px">Day Streak</div>
+      <div class="week-dots">${weekDots}</div>
+      <div style="font-size:12px;color:var(--muted2)">${S.completedDays.length} total days completed</div>
+    </div>
+    ${badges.length?`<div class="card"><div class="page-label">Badges Earned</div><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">${badges.map(b=>`<div style="text-align:center;padding:12px;border-radius:12px;background:var(--surface2);border:1px solid var(--border);flex:1;min-width:80px"><div style="font-size:28px">${b.e}</div><div style="font-size:11px;color:var(--muted2);margin-top:4px;font-weight:600">${b.t}</div></div>`).join('')}</div></div>`:''}`;
+}
+
+// ══════════════════════════════════════
+//  HISTORY
+// ══════════════════════════════════════
+function renderHistory(){
+  const el=document.getElementById('history-content');
+  if(!el)return;
+  if(!S.dayLogs.length){el.innerHTML=`<div class="empty-state"><div class="empty-icon">🕐</div><div>Complete your first day to see history!</div></div>`;return;}
+  const diffLabel={easy:'😌 Easy',ok:'⚡ Just Right',hard:'🔥 Hard'};
+  el.innerHTML=[...S.dayLogs].reverse().map(l=>`
+    <div class="history-row">
+      <div class="history-day-num">${l.day}</div>
+      <div class="history-info">
+        <div style="font-size:13px;font-weight:600">${diffLabel[l.difficulty]||'—'}</div>
+        <div class="history-date">${l.date||'—'}</div>
+        <div class="history-tasks">${l.incompleteTasks?.length?`📌 ${l.incompleteTasks.length} task(s) carried over`:'✅ All tasks done'}</div>
+      </div>
+    </div>`).join('');
+}
+
+// ══════════════════════════════════════
+//  REFLECT
+// ══════════════════════════════════════
+function setReflectTab(tab,btn){
+  S.currentReflectTab=tab;save();
+  document.querySelectorAll('.rtab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReflections();
+}
+function saveReflection(){
+  const text=document.getElementById('reflect-text').value.trim();
+  if(!text){showToast('Write something first!');return;}
+  S.reflections.push({tab:S.currentReflectTab,text,day:S.currentDay,date:new Date().toLocaleDateString()});
+  document.getElementById('reflect-text').value='';
+  save();renderReflections();showToast('Reflection saved ✨');
+}
+function renderReflections(){
+  const tab=S.currentReflectTab||'understood';
+  const entries=S.reflections.filter(r=>r.tab===tab);
+  const el=document.getElementById('reflect-entries');
+  if(!el)return;
+  el.innerHTML=entries.length?[...entries].reverse().map(r=>`<div class="reflect-entry">${r.text}<div class="re-meta">Day ${r.day} · ${r.date}</div></div>`).join(''):`<div class="empty-state"><div class="empty-icon">✏️</div><div>No reflections yet for this tab.</div></div>`;
+}
+
+// ══════════════════════════════════════
+//  CERTIFICATE
+// ══════════════════════════════════════
+function renderCertificate(){
+  const el=document.getElementById('cert-content');
+  if(!el)return;
+  const name=S.currentUser?.name||'Learner';
+  const days=S.dayLogs.length;
+  const total=S.planDuration;
+  const skills=S.selectedSkills.map(s=>CURRICULUM[s]?.name||s);
+  const date=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+  const earned=days>=total;
+  if(!earned&&days===0){
+    el.innerHTML=`<div class="empty-state"><div class="empty-icon">🔒</div><div style="margin-top:8px">Complete your plan to earn your certificate!</div><div style="margin-top:8px;font-size:12px;color:var(--muted)">You've completed ${days}/${total} days</div></div>`;
+    return;
+  }
+  const skillPills=skills.map(s=>`<span class="cert-skill-pill">${s}</span>`).join('');
+  el.innerHTML=`
+    <div class="cert-preview">
+      <div class="cert-corner tl"></div><div class="cert-corner tr"></div>
+      <div class="cert-corner bl"></div><div class="cert-corner br"></div>
+      <div class="cert-logo">NEXSTEP</div>
+      <div class="cert-seal">${earned?'🏆':'🎯'}</div>
+      <div class="cert-title">Certificate of ${earned?'Completion':'Progress'}</div>
+      <div class="cert-name">${name}</div>
+      <div class="cert-sub">has ${earned?'successfully completed':'been making progress on'} a ${total}-day adaptive learning plan<br>towards becoming a <strong style="color:var(--accent2)">${S.selectedGoal||'Developer'}</strong></div>
+      <div class="cert-skills">${skillPills}</div>
+      <div class="cert-date">${date} &nbsp;·&nbsp; ${days}/${total} Days ${earned?'✅':''}</div>
+    </div>
+    <button class="btn btn-primary" onclick="downloadCert('${name}','${date}','${S.selectedGoal||'Developer'}','${days}','${total}')">⬇️ Download Certificate</button>`;
+}
+
+function downloadCert(name,date,goal,days,total){
+  const skillNames=S.selectedSkills.map(s=>CURRICULUM[s]?.name||s);
+  const W=1400,H=900;
+  const canvas=document.createElement('canvas');
+  canvas.width=W; canvas.height=H;
+  const c=canvas.getContext('2d');
+
+  // ── Background ──
+  const bg=c.createLinearGradient(0,0,W,H);
+  bg.addColorStop(0,'#070910'); bg.addColorStop(0.5,'#0d1528'); bg.addColorStop(1,'#070910');
+  c.fillStyle=bg; c.fillRect(0,0,W,H);
+
+  // top glow
+  const glow=c.createRadialGradient(W/2,0,0,W/2,0,600);
+  glow.addColorStop(0,'rgba(0,245,160,0.07)'); glow.addColorStop(1,'transparent');
+  c.fillStyle=glow; c.fillRect(0,0,W,H);
+
+  // bottom-right glow
+  const glow2=c.createRadialGradient(W,H,0,W,H,500);
+  glow2.addColorStop(0,'rgba(123,94,167,0.06)'); glow2.addColorStop(1,'transparent');
+  c.fillStyle=glow2; c.fillRect(0,0,W,H);
+
+  // ── Outer border ──
+  c.strokeStyle='#00f5a0'; c.lineWidth=3;
+  c.beginPath(); c.roundRect(24,24,W-48,H-48,18); c.stroke();
+
+  // ── Inner border (subtle) ──
+  c.strokeStyle='rgba(0,245,160,0.15)'; c.lineWidth=1;
+  c.beginPath(); c.roundRect(36,36,W-72,H-72,14); c.stroke();
+
+  // ── Corner brackets ──
+  const cs=70;
+  c.strokeStyle='rgba(0,245,160,0.55)'; c.lineWidth=3;
+  [[56,56,1,1],[W-56,56,-1,1],[56,H-56,1,-1],[W-56,H-56,-1,-1]].forEach(([x,y,dx,dy])=>{
+    c.beginPath(); c.moveTo(x,y+dy*cs); c.lineTo(x,y); c.lineTo(x+dx*cs,y); c.stroke();
+  });
+
+  // ── Logo text ──
+  c.fillStyle='rgba(0,245,160,0.6)';
+  c.font='bold 14px Arial'; c.textAlign='center';
+  c.fillText('N E X S T E P  —  A D A P T I V E  L E A R N I N G  P L A N N E R', W/2, 110);
+
+  // ── Divider top ──
+  c.strokeStyle='rgba(0,245,160,0.12)'; c.lineWidth=1;
+  c.beginPath(); c.moveTo(W/2-260,130); c.lineTo(W/2+260,130); c.stroke();
+
+  // ── Trophy ──
+  c.font='72px serif'; c.textAlign='center';
+  c.fillText('🏆', W/2, 215);
+
+  // ── "Certificate of Completion" ──
+  c.fillStyle='#8892b0';
+  c.font='600 15px Arial'; c.textAlign='center';
+  c.fillText('C E R T I F I C A T E   O F   C O M P L E T I O N', W/2, 265);
+
+  // ── Name ──
+  c.fillStyle='#eef0f8';
+  c.font='bold 64px Georgia,serif'; c.textAlign='center';
+  c.fillText(name, W/2, 355);
+
+  // ── Name underline ──
+  const nw=c.measureText(name).width;
+  const grad=c.createLinearGradient(W/2-nw/2,0,W/2+nw/2,0);
+  grad.addColorStop(0,'transparent'); grad.addColorStop(0.3,'rgba(0,245,160,0.6)');
+  grad.addColorStop(0.7,'rgba(0,245,160,0.6)'); grad.addColorStop(1,'transparent');
+  c.strokeStyle=grad; c.lineWidth=2;
+  c.beginPath(); c.moveTo(W/2-nw/2,368); c.lineTo(W/2+nw/2,368); c.stroke();
+
+  // ── Sub text line 1 ──
+  c.fillStyle='#8892b0';
+  c.font='18px Arial'; c.textAlign='center';
+  c.fillText(`has successfully completed a ${total}-day adaptive learning plan`, W/2, 420);
+
+  // ── Sub text line 2 ──
+  c.fillStyle='#a78bfa';
+  c.font='bold 19px Arial';
+  c.fillText(`towards becoming a ${goal}`, W/2, 452);
+
+  // ── Skill pills ──
+  c.font='bold 14px Arial';
+  const pillH=32, pillPad=20, gap=12;
+  const widths=skillNames.map(s=>c.measureText(s).width+pillPad*2);
+  const totalW=widths.reduce((a,b)=>a+b,0)+(skillNames.length-1)*gap;
+  let px=W/2-totalW/2; const py=495;
+  skillNames.forEach((sk,i)=>{
+    const pw=widths[i];
+    // pill bg
+    c.fillStyle='rgba(0,245,160,0.1)';
+    c.beginPath(); c.roundRect(px,py,pw,pillH,pillH/2); c.fill();
+    // pill border
+    c.strokeStyle='rgba(0,245,160,0.35)'; c.lineWidth=1;
+    c.beginPath(); c.roundRect(px,py,pw,pillH,pillH/2); c.stroke();
+    // pill text
+    c.fillStyle='#00f5a0'; c.textAlign='left';
+    c.fillText(sk, px+pillPad, py+pillH/2+5);
+    px+=pw+gap;
+  });
+
+  // ── Divider bottom ──
+  c.strokeStyle='rgba(255,255,255,0.06)'; c.lineWidth=1;
+  c.beginPath(); c.moveTo(120,570); c.lineTo(W-120,570); c.stroke();
+
+  // ── Footer ──
+  c.fillStyle='#5a6480';
+  c.font='13px Arial'; c.textAlign='center';
+  c.fillText(`${date}   ·   ${days}/${total} Days Completed   ·   NexStep`, W/2, 600);
+
+  // ── Stamp/seal on right ──
+  c.font='48px serif'; c.textAlign='center';
+  c.fillText('✅', W-120, H-80);
+
+  // ── Auto download as PNG ──
+  canvas.toBlob(blob=>{
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');
+    a.href=url;
+    a.download=`NexStep_Certificate_${name.replace(/\s+/g,'_')}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    showToast('✅ Certificate downloaded!');
+  },'image/png');
+}
+
+// ══════════════════════════════════════
+//  LEADERBOARD
+// ══════════════════════════════════════
+function renderLeaderboard(){
+  const el=document.getElementById('lb-content');
+  if(!el)return;
+  const myScore=S.dayLogs.length*100+S.streak*50+(S.selectedSkills.length*20);
+  const avatars=['🦊','🐯','🦁','🐻','🦅','🐺','🦊','🐼'];
+  const fakeNames=['Priya S.','Rahul M.','Ananya K.','Dev P.','Sneha R.','Arjun T.','Meera J.'];
+  const fakeScores=[4200,3800,3400,3100,2900,2600,2200];
+  const allPlayers=[
+    ...fakeNames.map((n,i)=>({name:n,score:fakeScores[i],avatar:avatars[i],isYou:false,streak:Math.floor(Math.random()*20)+1})),
+    {name:S.currentUser?.name||'You',score:myScore,avatar:'⭐',isYou:true,streak:S.streak||0}
+  ].sort((a,b)=>b.score-a.score);
+  const rankColors=['gold','silver','bronze'];
+  const rows=allPlayers.map((p,i)=>`
+    <div class="lb-row ${p.isYou?'you':''}">
+      <div class="lb-rank ${rankColors[i]||''}">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+      <div class="lb-avatar" style="background:var(--surface3)">${p.avatar}</div>
+      <div class="lb-info"><div class="lb-name">${p.name}${p.isYou?' 👈':''}</div><div class="lb-meta">🔥 ${p.streak} day streak</div></div>
+      <div class="lb-score">${p.score.toLocaleString()}</div>
+    </div>`).join('');
+  const myRank=allPlayers.findIndex(p=>p.isYou)+1;
+  el.innerHTML=`
+    <div class="share-card">
+      <div style="font-size:28px;margin-bottom:8px">📊</div>
+      <div style="font-family:'Cabinet Grotesk',sans-serif;font-size:18px;font-weight:800">Your Rank: #${myRank}</div>
+      <div style="font-size:13px;color:var(--muted2);margin-top:4px">Score: ${myScore.toLocaleString()} pts · ${S.dayLogs.length} days done</div>
+      <button class="btn btn-secondary" style="margin-top:12px;width:auto;padding:8px 20px;font-size:12px" onclick="shareScore(${myScore},${myRank})">📤 Share My Score</button>
+    </div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:10px;text-align:right">Score = Days×100 + Streak×50 + Skills×20</div>
+    ${rows}`;
+}
+
+function shareScore(score,rank){
+  const text=`🚀 I'm ranked #${rank} on NexStep with ${score} points! ${S.streak} day streak 🔥 Learning ${S.selectedSkills.length} skills towards becoming a ${S.selectedGoal||'developer'}. #NexStep #100DaysOfCode`;
+  if(navigator.share){navigator.share({title:'NexStep Score',text});}
+  else{navigator.clipboard.writeText(text);showToast('Score copied! Share on social media 🚀');}
+}
+
+// ══════════════════════════════════════
+//  JOBS TAB
+// ══════════════════════════════════════
+function renderJobs(){
+  const el=document.getElementById('jobs-content');
+  if(!el)return;
+  const goal=S.selectedGoal||'Software Developer';
+  const list=INTERNSHIPS[goal]||INTERNSHIPS['Software Developer'];
+  const cards=list.map(i=>`<a class="intern-card" href="${i.url}" target="_blank"><div class="intern-top"><span class="intern-platform ${i.cls}">${i.platform}</span><span class="intern-tag">${i.type}</span></div><div class="intern-title">${i.title}</div><div class="intern-meta">${i.meta}</div></a>`).join('');
+  const checklist=['Update your resume with skills from this plan','Push 2-3 projects to GitHub','Write a strong LinkedIn headline','Prepare for a basic DSA interview','Write a cover letter template'];
+  el.innerHTML=`
+    <div style="margin-bottom:14px"><div style="font-size:12px;color:var(--muted2)">Showing for</div><div style="font-family:'Cabinet Grotesk',sans-serif;font-size:17px;font-weight:800;color:var(--accent2)">${goal}</div></div>
+    <div class="intern-grid">${cards}</div>
+    <div class="card" style="margin-top:16px"><div style="font-family:'Cabinet Grotesk',sans-serif;font-weight:800;margin-bottom:10px">📋 Before You Apply</div>${checklist.map(t=>`<div style="display:flex;gap:8px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span style="color:var(--accent)">✓</span>${t}</div>`).join('')}</div>`;
+}
+
+// ══════════════════════════════════════
+//  NAV & UTILS
+// ══════════════════════════════════════
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function navTo(pageId,navId){
+  showPage(pageId);
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById(navId)?.classList.add('active');
+  closeMoreMenu();
+  if(pageId==='page-roadmap')renderRoadmap();
+}
+function toggleMoreMenu(){
+  const m=document.getElementById('more-menu');
+  m.style.display=m.style.display==='none'?'block':'none';
+}
+function closeMoreMenu(){document.getElementById('more-menu').style.display='none';}
+document.addEventListener('click',e=>{
+  const menu=document.getElementById('more-menu');
+  if(menu.style.display==='block'&&!menu.contains(e.target)&&!e.target.closest('[onclick="toggleMoreMenu()"]'))closeMoreMenu();
+});
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ══════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════
+
+// ══════════════════════════════════════
+//  POMODORO TIMER
+// ══════════════════════════════════════
+const POMO_MODES={focus:{label:'Focus',mins:25,color:'#00f5a0'},short:{label:'Short Break',mins:5,color:'#4facfe'},long:{label:'Long Break',mins:15,color:'#f857a6'}};
+let pomoMode='focus';let pomoRunning=false;let pomoInterval=null;
+let pomoSecsLeft=25*60;let pomoTotalSecs=25*60;let pomoCurrentTask='';
+
+function initPomo(){
+  if(!S.inviteCode)generateInviteCode();
+  renderPomoSessions();
+  updatePomoDisplay();
+  renderPomoLog();
+}
+function setPomoMode(mode,btn){
+  if(pomoRunning){showToast('Stop current session first!');return;}
+  pomoMode=mode;
+  document.querySelectorAll('.pomo-mode').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  pomoSecsLeft=POMO_MODES[mode].mins*60;
+  pomoTotalSecs=POMO_MODES[mode].mins*60;
+  document.getElementById('pomo-ring-fill').style.stroke=POMO_MODES[mode].color;
+  updatePomoDisplay();
+}
+function pomoStart(){
+  if(pomoRunning){
+    // Pause
+    clearInterval(pomoInterval);pomoInterval=null;pomoRunning=false;
+    document.getElementById('pomo-start-btn').textContent='▶ Resume';
+    document.getElementById('pomo-state-label').textContent='Paused';
+    return;
+  }
+  pomoRunning=true;
+  document.getElementById('pomo-start-btn').textContent='⏸ Pause';
+  document.getElementById('pomo-state-label').textContent=POMO_MODES[pomoMode].label;
+  pomoInterval=setInterval(()=>{
+    pomoSecsLeft--;
+    updatePomoDisplay();
+    if(pomoSecsLeft<=0){
+      clearInterval(pomoInterval);pomoInterval=null;pomoRunning=false;
+      pomoComplete();
+    }
+  },1000);
+}
+function pomoReset(){
+  clearInterval(pomoInterval);pomoInterval=null;pomoRunning=false;
+  pomoSecsLeft=POMO_MODES[pomoMode].mins*60;
+  pomoTotalSecs=POMO_MODES[pomoMode].mins*60;
+  document.getElementById('pomo-start-btn').textContent='▶ Start';
+  document.getElementById('pomo-state-label').textContent='Ready';
+  updatePomoDisplay();
+}
+function updatePomoDisplay(){
+  const m=Math.floor(pomoSecsLeft/60);
+  const s=pomoSecsLeft%60;
+  document.getElementById('pomo-display').textContent=`${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const circ=553;
+  const offset=circ-(circ*(pomoTotalSecs-pomoSecsLeft)/pomoTotalSecs);
+  document.getElementById('pomo-ring-fill').style.strokeDashoffset=offset;
+}
+function pomoComplete(){
+  if(pomoMode==='focus'){
+    S.pomoSessions=(S.pomoSessions||0)+1;
+    const entry={time:new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),task:pomoCurrentTask||'Focus session',day:S.currentDay};
+    if(!S.pomoLog)S.pomoLog=[];
+    S.pomoLog.unshift(entry);
+    if(S.pomoLog.length>20)S.pomoLog.pop();
+    save();
+    showToast('🍅 Focus session done! Take a break.');
+    renderPomoSessions();
+    renderPomoLog();
+    // Auto-switch to short break after 4 sessions
+    const nextMode=S.pomoSessions%4===0?'long':'short';
+    setTimeout(()=>{
+      const btn=document.getElementById('pm-'+nextMode);
+      if(btn)setPomoMode(nextMode,btn);
+      document.getElementById('pomo-state-label').textContent='Break time!';
+    },500);
+  } else {
+    showToast('☕ Break over! Time to focus.');
+    setTimeout(()=>{
+      const btn=document.getElementById('pm-focus');
+      if(btn)setPomoMode('focus',btn);
+    },500);
+  }
+  // Notification
+  if(Notification.permission==='granted'){
+    new Notification('NexStep ⏱️',{body:pomoMode==='focus'?'Focus session complete! Take a break 🎉':'Break over! Back to work 💪'});
+  }
+}
+function renderPomoSessions(){
+  const wrap=document.getElementById('pomo-sessions');
+  if(!wrap)return;
+  const total=4;const done=(S.pomoSessions||0)%4;
+  wrap.innerHTML=Array.from({length:total},(_,i)=>`<div class="pomo-dot ${i<done?'done':''}"></div>`).join('');
+}
+function renderPomoLog(){
+  const el=document.getElementById('pomo-log');
+  if(!el)return;
+  if(!S.pomoLog||!S.pomoLog.length){el.innerHTML='No sessions yet — start your first focus block!';return;}
+  el.innerHTML=S.pomoLog.slice(0,8).map(l=>`<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px"><span>🍅 ${l.task||'Focus'}</span><span style="color:var(--muted2)">${l.time}</span></div>`).join('');
+}
+function pickPomoTask(){
+  const tasks=[];
+  if(S.planGenerated){
+    const blocks=buildDayPlan(S.currentDay);
+    blocks.forEach(b=>{if(!b.isReflection)b.tasks.forEach(t=>tasks.push(t));});
+  }
+  if(!tasks.length){
+    const t=prompt('What will you focus on?','');
+    if(t){pomoCurrentTask=t;document.getElementById('pomo-current-task').textContent='📌 '+t;}
+    return;
+  }
+  const chosen=tasks[Math.floor(Math.random()*tasks.length)];
+  pomoCurrentTask=chosen;
+  document.getElementById('pomo-current-task').textContent='📌 '+chosen;
+  showToast('Task set! Start your timer.');
+}
+// Request notification permission on init
+if(typeof Notification!=='undefined'&&Notification.permission==='default'){
+  Notification.requestPermission();
+}
+
+// ══════════════════════════════════════
+//  AI GENERATED TASKS
+// ══════════════════════════════════════
+function initAITasks(){
+  const sel=document.getElementById('ait-skill-select');
+  if(!sel)return;
+  const skills=S.selectedSkills.length?S.selectedSkills:Object.keys(CURRICULUM).slice(0,6);
+  sel.innerHTML=skills.map(s=>`<option value="${s}">${CURRICULUM[s]?.name||s}</option>`).join('');
+}
+
+async function generateAITasks(){
+  if(!S.apiKey){showToast('⚠ Add your Anthropic API key in Settings');return;}
+  const skill=document.getElementById('ait-skill-select')?.value;
+  const level=document.getElementById('ait-level-select')?.value;
+  const count=document.getElementById('ait-count-select')?.value||5;
+  const focusNote=document.getElementById('ait-focus-input')?.value.trim();
+  const skillName=CURRICULUM[skill]?.name||skill;
+  const out=document.getElementById('aitasks-output');
+  out.innerHTML=`<div class="gen-loading"><span class="spin">✨</span>Claude is building your custom plan...<br><span style="font-size:12px;margin-top:6px;display:block">Personalizing for ${skillName} at ${level} level</span></div>`;
+
+  const sysPrompt=`You are an expert programming tutor. Generate exactly ${count} personalized study tasks for a student. Return ONLY valid JSON — no markdown, no explanation. Format:
+{"tasks":[{"title":"short task title","description":"exactly what to do in 1-2 sentences","why":"why this matters for their career","time_mins":number,"resource":"one URL to learn this"},...],"tip":"one motivational tip","estimated_total_mins":number}`;
+
+  const userMsg=`Skill: ${skillName}
+Level: ${level}
+Career Goal: ${S.selectedGoal||'Software Developer'}
+Day in plan: ${S.currentDay} of ${S.planDuration}
+${focusNote?'Special focus: '+focusNote:''}
+Generate ${count} specific, actionable, practical tasks. Make them progressive — each slightly harder than the last.`;
+
+  const result=await callClaude(sysPrompt,userMsg);
+  if(!result){out.innerHTML='';return;}
+
+  let parsed;
+  try{parsed=JSON.parse(result.replace(/```json|```/g,'').trim());}
+  catch{out.innerHTML=`<div class="card" style="color:var(--accent3)">⚠ Could not parse AI response. Try again.</div>`;return;}
+
+  const diffColor={easy:'var(--accent)',medium:'var(--accent4)',hard:'var(--accent3)'};
+  const taskCards=parsed.tasks.map((t,i)=>`
+    <div class="ai-task-item">
+      <div class="ai-task-num">${i+1}</div>
+      <div style="flex:1">
+        <div class="ai-task-text"><strong>${t.title}</strong><br>${t.description}</div>
+        <div class="ai-task-why">💡 ${t.why}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <span style="font-size:11px;color:var(--muted2)">⏱ ~${t.time_mins} min</span>
+          ${t.resource?`<a href="${t.resource}" target="_blank" style="font-size:11px;color:var(--blue);text-decoration:none">📖 Resource →</a>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  // Save to history
+  if(!S.aiTaskHistory)S.aiTaskHistory=[];
+  S.aiTaskHistory.unshift({skill:skillName,level,day:S.currentDay,date:new Date().toLocaleDateString(),tasks:parsed.tasks});
+  if(S.aiTaskHistory.length>10)S.aiTaskHistory.pop();
+  save();
+
+  out.innerHTML=`
+    <div class="ai-task-card">
+      <div class="ai-task-header">
+        <div class="ai-task-skill">${skillName.toUpperCase()} · ${level.toUpperCase()}</div>
+        <div class="ai-task-diff">~${parsed.estimated_total_mins} min total</div>
+      </div>
+      ${taskCards}
+    </div>
+    <div class="card" style="background:rgba(0,245,160,.04);border-color:rgba(0,245,160,.2)">
+      <div style="font-size:12px;color:var(--accent);font-weight:700;margin-bottom:4px">💬 Claude's Tip</div>
+      <div style="font-size:13px;color:var(--muted2);line-height:1.7">${parsed.tip}</div>
+    </div>
+    <div style="text-align:center;margin-bottom:14px">
+      <button class="regen-btn" onclick="generateAITasks()">🔄 Regenerate Tasks</button>
+    </div>
+    ${S.aiTaskHistory.length>1?`<div class="card"><div class="page-label">Previous AI Plans</div>${S.aiTaskHistory.slice(1,4).map(h=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${h.skill} · ${h.level}</span><span style="color:var(--muted2)">${h.date}</span></div>`).join('')}</div>`:''}`;
+}
+
+// ══════════════════════════════════════
+//  FRIENDS / STUDY SQUAD
+// ══════════════════════════════════════
+function generateInviteCode(){
+  const code='NX-'+Math.random().toString(36).substring(2,6).toUpperCase();
+  S.inviteCode=code;save();
+  return code;
+}
+function renderFriends(){
+  // Ensure invite code exists
+  if(!S.inviteCode)S.inviteCode=generateInviteCode();
+  document.getElementById('my-invite-code').textContent=S.inviteCode;
+
+  // Seed demo friends if none
+  if(!S.friends)S.friends=[];
+  if(S.friends.length===0){
+    S.friends=[
+      {name:'Priya S.',code:'NX-P3IA',avatar:'🦊',goal:'Full Stack Developer',streak:12,daysCompleted:18,skills:['React','NodeJS','SQL'],online:true,weekScore:2400},
+      {name:'Rahul M.',code:'NX-R7MX',avatar:'🐯',goal:'Data Scientist',streak:7,daysCompleted:11,skills:['Python','ML','SQL'],online:false,weekScore:1800},
+    ];
+    save();
+  }
+
+  renderFriendsList();
+  renderChallenges();
+  renderSquadLB();
+}
+function renderFriendsList(){
+  const el=document.getElementById('friends-list');
+  if(!el)return;
+  if(!S.friends.length){el.innerHTML=`<div style="text-align:center;padding:20px;color:var(--muted2);font-size:13px">No friends yet — share your invite code!</div>`;return;}
+  el.innerHTML=S.friends.map(f=>`
+    <div class="friend-card">
+      <div class="friend-avatar ${f.online?'online':''}">${f.avatar}</div>
+      <div class="friend-info">
+        <div class="friend-name"><span class="friend-status ${f.online?'status-online':'status-offline'}"></span>${f.name}</div>
+        <div class="friend-meta">${f.goal} · ${f.daysCompleted} days done<br>Skills: ${f.skills.slice(0,2).join(', ')}</div>
+      </div>
+      <div style="text-align:right">
+        <div class="friend-streak">${f.streak}🔥</div>
+        <button onclick="challengeFriend('${f.code}')" style="margin-top:6px;padding:5px 10px;border-radius:999px;border:1.5px solid var(--accent2);background:none;color:var(--accent2);font-size:11px;font-weight:700;cursor:pointer">⚔️ Challenge</button>
+      </div>
+    </div>`).join('');
+}
+function renderChallenges(){
+  const el=document.getElementById('challenges-section');
+  if(!el)return;
+  if(!S.pendingChallenges||!S.pendingChallenges.length){el.innerHTML='';return;}
+  const cards=S.pendingChallenges.map((c,i)=>{
+    const myScore=(S.dayLogs.length*100)+(S.streak*50);
+    const theirScore=c.theirScore||1200;
+    const total=Math.max(myScore,theirScore,1);
+    const myPct=Math.round((myScore/total)*100);
+    return `<div class="challenge-card">
+      <div style="font-size:12px;color:var(--accent3);font-weight:700;margin-bottom:8px">⚔️ Challenge · ${c.endsIn||'3 days left'}</div>
+      <div class="challenge-vs">
+        <div class="challenge-user"><div class="challenge-user-name">You</div><div class="challenge-score" style="color:var(--accent)">${myScore.toLocaleString()}</div></div>
+        <div class="vs-badge">VS</div>
+        <div class="challenge-user"><div class="challenge-user-name">${c.friendName}</div><div class="challenge-score" style="color:var(--accent2)">${theirScore.toLocaleString()}</div></div>
+      </div>
+      <div class="challenge-bar-wrap"><div class="challenge-bar-you" style="width:${myPct}%"></div></div>
+      <div style="font-size:11px;color:var(--muted2);text-align:center;margin-top:6px">Score = Days×100 + Streak×50</div>
+    </div>`;
+  }).join('');
+  el.innerHTML=`<div class="card"><div class="page-label">Active Challenges</div><div style="margin-top:10px">${cards}</div></div>`;
+}
+function renderSquadLB(){
+  const el=document.getElementById('squad-lb');
+  if(!el)return;
+  const myScore=(S.dayLogs.length*100)+(S.streak*50)+(S.selectedSkills.length*20);
+  const all=[
+    {name:'You',avatar:'⭐',score:myScore,streak:S.streak||0,isYou:true},
+    ...(S.friends||[]).map(f=>({name:f.name,avatar:f.avatar,score:f.weekScore||0,streak:f.streak||0,isYou:false}))
+  ].sort((a,b)=>b.score-a.score);
+  el.innerHTML=all.map((p,i)=>`
+    <div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);${p.isYou?'color:var(--accent)':''}">
+      <div style="font-family:'Cabinet Grotesk',sans-serif;font-weight:900;font-size:16px;min-width:26px">${i===0?'🥇':i===1?'🥈':i===2?'🥉':i+1}</div>
+      <div style="font-size:18px">${p.avatar}</div>
+      <div style="flex:1"><div style="font-size:13px;font-weight:700">${p.name}${p.isYou?' 👈':''}</div><div style="font-size:11px;color:var(--muted2)">🔥 ${p.streak} streak</div></div>
+      <div style="font-family:'Cabinet Grotesk',sans-serif;font-weight:900;font-size:15px">${p.score.toLocaleString()}</div>
+    </div>`).join('');
+}
+function addFriend(){
+  const code=document.getElementById('friend-code-input')?.value.trim().toUpperCase();
+  if(!code||!code.startsWith('NX-')){showToast('⚠ Enter a valid invite code (e.g. NX-4829)');return;}
+  if(code===S.inviteCode){showToast("That's your own code!");return;}
+  if(S.friends.find(f=>f.code===code)){showToast('Already in your squad!');return;}
+  // Simulate adding a friend
+  const newFriend={name:'Friend '+code.slice(-4),code,avatar:['🦁','🐻','🦅','🐺','🐼'][Math.floor(Math.random()*5)],goal:S.selectedGoal||'Developer',streak:Math.floor(Math.random()*10)+1,daysCompleted:Math.floor(Math.random()*15)+1,skills:S.selectedSkills.slice(0,2),online:Math.random()>0.5,weekScore:Math.floor(Math.random()*2000)+500};
+  S.friends.push(newFriend);
+  document.getElementById('friend-code-input').value='';
+  save();renderFriendsList();renderSquadLB();
+  showToast(`✅ ${newFriend.name} added to your squad!`);
+}
+function challengeFriend(code){
+  const friend=S.friends.find(f=>f.code===code);
+  if(!friend)return;
+  if(!S.pendingChallenges)S.pendingChallenges=[];
+  if(S.pendingChallenges.find(c=>c.friendCode===code)){showToast('Challenge already active!');return;}
+  S.pendingChallenges.push({friendCode:code,friendName:friend.name,theirScore:friend.weekScore||1200,endsIn:'3 days left',startDate:new Date().toDateString()});
+  save();renderChallenges();
+  showToast(`⚔️ Challenge sent to ${friend.name}!`);
+}
+function copyInviteCode(){
+  navigator.clipboard.writeText(S.inviteCode).then(()=>showToast('✅ Code copied! Share with friends'));
+}
+function shareInviteCode(){
+  const text=`🚀 Join my NexStep study squad! Use my code: ${S.inviteCode}\nWe're learning ${S.selectedSkills.slice(0,2).join(' & ')} together towards ${S.selectedGoal||'becoming developers'}. #NexStep #100DaysOfCode`;
+  if(navigator.share){navigator.share({title:'Join my NexStep Squad',text});}
+  else{navigator.clipboard.writeText(text);showToast('✅ Message copied! Share anywhere');}
+}
+
+window.addEventListener('DOMContentLoaded',()=>{
+  if(S.currentUser){
+    document.getElementById('user-name-display').textContent=S.currentUser.name.split(' ')[0];
+    document.getElementById('main-nav').classList.add('show');
+    restoreSelections();
+    updateApiStatus();
+    if(S.planGenerated){renderPlan();navTo('page-plan','nav-plan');}
+    else showPage('page-home');
+  } else {
+    showPage('page-auth');
+  }
+});
+</script>
+</body>
+</html>
